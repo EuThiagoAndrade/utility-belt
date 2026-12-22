@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.0 (2026-12-22)
+
+- chore(issue-49): registrar PR #50 na task e no plano
+- feat(issue-49): adicionar belt update, ordenar backups e clarificar menus
+- chore: ignorar pastas e arquivos locais em local/ e .local/
+- docs(cycle-013): vincular PR #48 na task de closure e registro de ciclos
+- docs(cycle-013): encerrar ciclo de tratamento orientado de erros no Restic
+- chore(deps): bump certifi from 2026.7.22 to 2026.10.19
+
 ## v0.6.0 (2026-11-03)
 
 - docs(issue-46): registrar evidencias de checks remotos concluidos com sucesso
