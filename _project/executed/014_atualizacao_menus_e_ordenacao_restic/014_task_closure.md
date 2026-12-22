@@ -7,7 +7,7 @@
 > **Plano:** `_project/executed/014_atualizacao_menus_e_ordenacao_restic/014_plan.md`
 > **Branch:** `chore/cycle-014-closure`
 > **Worktree:** `c:\Programas\utility-belt`
-> **PR:** — (a vincular após abertura)
+> **PR:** [#51](https://github.com/EuThiagoAndrade/utility-belt/pull/51)
 > **Integração:** verificável no GitHub; não registrar SHA do próprio merge nesta task.
 > **Início:** 2026-12-21
 > **Última atualização:** 2026-12-21
@@ -31,7 +31,7 @@ Em 2026-12-21, o responsável autorizou a aprovação do plano `v1` com `R1–R3
 - [x] Consolidar `014_plan.md` e `_project/cycles.md` como proposta de `Concluído`, efetiva após merge da própria closure; manter próximo ciclo `015`.
 - [x] Mover o diretório para `_project/executed/014_atualizacao_menus_e_ordenacao_restic/` e instanciar esta task a partir de `.agent/templates/task.md`, sem issue recursiva.
 - [x] Executar os gates locais (`validate_governance.py`, `ruff check`, `git diff --check`) e conferir diff documental.
-- [ ] Publicar PR documental de encerramento.
+- [x] Publicar PR documental de encerramento ([PR #51](https://github.com/EuThiagoAndrade/utility-belt/pull/51)).
 
 ## Evidências
 
