@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from typing import Any
 
 import questionary
@@ -289,8 +290,49 @@ def do_backup() -> None:
                 status_message("\n" + format_menu_guidance(diag), fg=typer.colors.RED)
 
 
+_MIN_UTC = datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _parse_snapshot_time(raw_time: Any) -> tuple[bool, datetime]:
+    """Converte timestamp RFC3339 do Restic para datetime UTC comparável."""
+    if not isinstance(raw_time, str) or not raw_time.strip():
+        return False, _MIN_UTC
+    try:
+        parsed = datetime.fromisoformat(raw_time.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return False, _MIN_UTC
+    if parsed.tzinfo is None:
+        return True, parsed.replace(tzinfo=timezone.utc)
+    return True, parsed.astimezone(timezone.utc)
+
+
+def sort_snapshots_newest_first(snapshots: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Ordena backups do mais recente para o mais antigo com fallback determinístico."""
+    indexed = [
+        (_parse_snapshot_time(snap.get("time")), idx, snap)
+        for idx, snap in enumerate(snapshots)
+    ]
+    indexed.sort(key=lambda item: (item[0][0], item[0][1], item[1]), reverse=True)
+    return [item[2] for item in indexed]
+
+
+def _format_backup_choices(snapshots: list[dict[str, Any]]) -> list[questionary.Choice]:
+    """Monta a lista de opções de backups ordenados do mais recente para o mais antigo."""
+    ordered = sort_snapshots_newest_first(snapshots)
+    choices: list[questionary.Choice] = []
+    for snap in ordered:
+        snap_id = str(snap.get("id", ""))
+        short_id = snap_id[:8]
+        raw_time = str(snap.get("time", ""))
+        time_str = raw_time[:19].replace("T", " ") if raw_time else "data desconhecida"
+        paths_str = ", ".join(snap.get("paths", []))
+        label = f"[{short_id}] {time_str} - {paths_str}"
+        choices.append(questionary.Choice(title=label, value=snap_id))
+    return choices
+
+
 def get_snapshots() -> list[dict[str, Any]]:
-    """Obtém a lista de snapshots no formato JSON."""
+    """Obtém a lista de backups (snapshots) no formato JSON."""
     profile = get_profile()
     repo = profile.get("restic", {}).get("repo")
     if not repo:
@@ -307,23 +349,18 @@ def get_snapshots() -> list[dict[str, Any]]:
 
 
 def do_restore() -> None:
-    """Restauração guiada de snapshots."""
+    """Restauração guiada de backups (mais recente primeiro)."""
     snapshots = get_snapshots()
     if not snapshots:
-        status_message("Nenhum snapshot encontrado ou erro ao carregar snapshots.", fg=typer.colors.YELLOW)
+        status_message("Nenhum backup encontrado ou erro ao carregar backups.", fg=typer.colors.YELLOW)
         return
 
-    choices = []
-    for snap in snapshots:
-        short_id = snap["id"][:8]
-        time_str = snap["time"][:19].replace("T", " ")
-        paths_str = ", ".join(snap.get("paths", []))
-        label = f"[{short_id}] {time_str} - {paths_str}"
-        choices.append(questionary.Choice(title=label, value=snap["id"]))
+    choices = _format_backup_choices(snapshots)
 
-    snap_id = prompt(questionary.select,
-        "Selecione o snapshot para restaurar:",
-        choices=choices
+    snap_id = prompt(
+        questionary.select,
+        "Selecione o backup para restaurar (mais recente primeiro):",
+        choices=choices,
     )
 
     if not snap_id:
@@ -423,23 +460,18 @@ def do_unlock() -> None:
 
 
 def do_ls() -> None:
-    """Navegação/inspeção de arquivos nos snapshots."""
+    """Navegação/inspeção de arquivos dentro de um backup (mais recente primeiro)."""
     snapshots = get_snapshots()
     if not snapshots:
-        status_message("Nenhum snapshot encontrado.", fg=typer.colors.YELLOW)
+        status_message("Nenhum backup encontrado.", fg=typer.colors.YELLOW)
         return
 
-    choices = []
-    for snap in snapshots:
-        short_id = snap["id"][:8]
-        time_str = snap["time"][:19].replace("T", " ")
-        paths_str = ", ".join(snap.get("paths", []))
-        label = f"[{short_id}] {time_str} - {paths_str}"
-        choices.append(questionary.Choice(title=label, value=snap["id"]))
+    choices = _format_backup_choices(snapshots)
 
-    snap_id = prompt(questionary.select,
-        "Selecione o snapshot para listar os arquivos:",
-        choices=choices
+    snap_id = prompt(
+        questionary.select,
+        "Selecione o backup para ver os arquivos (mais recente primeiro):",
+        choices=choices,
     )
 
     if not snap_id:
@@ -448,7 +480,7 @@ def do_ls() -> None:
     profile = get_profile()
     repo = profile.get("restic", {}).get("repo")
 
-    status_message(f"\nListando arquivos do snapshot {snap_id[:8]}...", fg=typer.colors.CYAN)
+    status_message(f"\nListando arquivos do backup {snap_id[:8]}...", fg=typer.colors.CYAN)
     run_restic(["-r", repo, "ls", snap_id])
 
 
@@ -488,22 +520,27 @@ def edit_config() -> None:
 
 
 def show_restic_menu() -> None:
-    """Ponto de entrada principal para o menu interativo Restic."""
+    """Ponto de entrada principal para o menu interativo de backups (Restic)."""
     while True:
         clear_screen()
-        render_header(["UTILITY BELT", "RESTIC"])
+        render_header(["UTILITY BELT", "Backups (Restic)"])
         typer.echo()
         try:
-            choice = prompt(questionary.select,
-                "Menu Restic — Escolha uma opção:",
+            choice = prompt(
+                questionary.select,
+                "Backups (Restic) — Escolha uma opção:",
                 choices=[
-                    questionary.Choice("[1] Assistente Inicial (Novo Usuário)", "wizard"),
-                    questionary.Choice("[2] Fazer Backup", "backup"),
-                    questionary.Choice("[3] Restaurar Snapshot", "restore"),
-                    questionary.Choice("[4] Verificar Repositório (check)", "check"),
-                    questionary.Choice("[5] Listar Arquivos (ls)", "ls"),
-                    questionary.Choice("[6] Desbloquear locks obsoletos (unlock)", "unlock"),
-                    questionary.Choice("[7] Configurar Caminhos", "config"),
+                    questionary.Choice(
+                        "[1] Configuração inicial guiada (criar repositório de backup)", "wizard"
+                    ),
+                    questionary.Choice("[2] Criar novo backup", "backup"),
+                    questionary.Choice("[3] Restaurar um backup", "restore"),
+                    questionary.Choice("[4] Verificar integridade dos backups", "check"),
+                    questionary.Choice("[5] Ver arquivos dentro de um backup", "ls"),
+                    questionary.Choice(
+                        "[6] Destravar repositório de backup (remover travas antigas)", "unlock"
+                    ),
+                    questionary.Choice("[7] Alterar pastas e arquivo de exclusões", "config"),
                     menu_separator(),
                     questionary.Choice("[0] Voltar ao menu principal", "exit"),
                     menu_footer(),
@@ -515,19 +552,40 @@ def show_restic_menu() -> None:
                 break
 
             if choice == "wizard":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "ASSISTENTE"], show_wizard)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Configuração inicial guiada"],
+                    show_wizard,
+                )
             elif choice == "backup":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "BACKUP"], do_backup)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Criar novo backup"],
+                    do_backup,
+                )
             elif choice == "restore":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "RESTAURAÇÃO"], do_restore)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Restaurar um backup"],
+                    do_restore,
+                )
             elif choice == "check":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "VERIFICAÇÃO"], do_check)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Verificar integridade dos backups"],
+                    do_check,
+                )
             elif choice == "ls":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "LISTAR ARQUIVOS"], do_ls)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Ver arquivos dentro de um backup"],
+                    do_ls,
+                )
             elif choice == "unlock":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "DESBLOQUEIO"], do_unlock)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Destravar repositório de backup"],
+                    do_unlock,
+                )
             elif choice == "config":
-                run_dedicated_screen(["UTILITY BELT", "RESTIC", "CONFIGURAÇÃO"], edit_config)
+                run_dedicated_screen(
+                    ["UTILITY BELT", "Backups (Restic)", "Alterar pastas e arquivo de exclusões"],
+                    edit_config,
+                )
 
         except KeyboardInterrupt:
             break

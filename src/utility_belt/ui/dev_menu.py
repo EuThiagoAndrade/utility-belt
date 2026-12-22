@@ -259,10 +259,10 @@ def show_dev_menu() -> None:
     choices = [
         questionary.Choice(label, value=val)
         for label, val in (
-            ("[1] Faxineiro de Caches (Janitor)", "janitor"),
-            ("[2] Higienizar Branches Locais (Git-Tidy)", "git_local"),
-            ("[3] Higienizar Branches Remotas (Git-Tidy)", "git_remote"),
-            ("[4] Higienização Completa (Local e Remoto)", "git_all"),
+            ("[1] Limpar caches e pastas temporárias de projetos (Janitor)", "janitor"),
+            ("[2] Apagar branches Git locais já mescladas ou órfãs", "git_local"),
+            ("[3] Apagar branches Git remotas já mescladas (origin)", "git_remote"),
+            ("[4] Apagar branches Git locais e remotas já mescladas", "git_all"),
         )
     ]
     choices.append(menu_separator())
@@ -271,11 +271,11 @@ def show_dev_menu() -> None:
 
     while True:
         clear_screen()
-        render_header(["UTILITY BELT", "DESENVOLVIMENTO"])
+        render_header(["UTILITY BELT", "Ferramentas de Desenvolvimento"])
         try:
             choice = prompt(
                 questionary.select,
-                "Desenvolvimento — Escolha uma ferramenta:",
+                "Ferramentas de Desenvolvimento — Escolha uma opção:",
                 choices=choices,
                 **menu_options(),
             )
@@ -283,13 +283,13 @@ def show_dev_menu() -> None:
                 return
 
             screens = {
-                "janitor": ("Faxineiro de Caches (Janitor)", run_janitor_flow),
-                "git_local": ("Git-Tidy: Branches Locais", run_git_tidy_local_flow),
-                "git_remote": ("Git-Tidy: Branches Remotas", run_git_tidy_remote_flow),
-                "git_all": ("Git-Tidy: Higienização Completa", run_git_tidy_all_flow),
+                "janitor": ("Limpar caches de projetos (Janitor)", run_janitor_flow),
+                "git_local": ("Apagar branches Git locais", run_git_tidy_local_flow),
+                "git_remote": ("Apagar branches Git remotas", run_git_tidy_remote_flow),
+                "git_all": ("Apagar branches Git locais e remotas", run_git_tidy_all_flow),
             }
 
             title, func = screens[choice]
-            run_dedicated_screen(["UTILITY BELT", "Desenvolvimento", title], func)
+            run_dedicated_screen(["UTILITY BELT", "Ferramentas de Desenvolvimento", title], func)
         except KeyboardInterrupt:
             return

@@ -12,14 +12,23 @@ from utility_belt.markdown import Consent, ConversionResult, OperationResult
 from utility_belt.ui import screen
 
 
-@pytest.mark.parametrize("choice,action", [("doctor", "_show_diagnostics"),
-                                          ("sysinfo", "_run_system_info"), ("about", "_show_about")])
+@pytest.mark.parametrize(
+    "choice,action",
+    [
+        ("doctor", "_show_diagnostics"),
+        ("sysinfo", "_run_system_info"),
+        ("update", "_run_update"),
+        ("about", "_show_about"),
+    ],
+)
 def test_system_routes_and_returns(choice, action, monkeypatch):
     monkeypatch.setattr(menu, "clear_screen", lambda: None)
     monkeypatch.setattr(menu, "render_header", lambda *_: None)
     selections = iter([choice, "exit"])
     def select(*_, **kwargs):
-        assert [c.value for c in kwargs["choices"] if not isinstance(c, menu.questionary.Separator)] == ["doctor", "sysinfo", "about", "exit"]
+        assert [
+            c.value for c in kwargs["choices"] if not isinstance(c, menu.questionary.Separator)
+        ] == ["doctor", "sysinfo", "update", "about", "exit"]
         return Mock(ask=lambda: next(selections))
     monkeypatch.setattr(menu.questionary, "select", select)
     run = Mock()
@@ -28,9 +37,55 @@ def test_system_routes_and_returns(choice, action, monkeypatch):
     assert run.call_count == 1 and run.call_args.args[1] == getattr(menu, action)
 
 
-def test_about_uses_package_version(capsys):
+def test_about_uses_package_version_without_manual_upgrade_hint(capsys):
     menu._show_about()
-    assert __version__ in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert __version__ in out
+    assert "uv tool upgrade" not in out
+
+
+def test_self_explanatory_menu_labels_without_contradictions(monkeypatch):
+    from utility_belt.ui import dev_menu, docker_menu, markdown_menu, restic_menu
+
+    def collect_titles(show_fn, module, *, needs_tty: bool = False):
+        captured: list[str] = []
+        if needs_tty:
+            monkeypatch.setattr(module.sys.stdin, "isatty", lambda: True)
+        monkeypatch.setattr(module, "clear_screen", lambda: None)
+        monkeypatch.setattr(module, "render_header", lambda *_: None)
+
+        def fake_select(*_, **kwargs):
+            for c in kwargs["choices"]:
+                if not isinstance(c, module.questionary.Separator):
+                    captured.append(str(c.title))
+            return Mock(ask=lambda: "exit")
+
+        monkeypatch.setattr(module.questionary, "select", fake_select)
+        show_fn()
+        return captured
+
+    restic_titles = "\n".join(collect_titles(restic_menu.show_restic_menu, restic_menu))
+    assert "Restaurar um backup" in restic_titles
+    assert "Ver arquivos dentro de um backup" in restic_titles
+    assert "Snapshot" not in restic_titles
+
+    docker_titles = "\n".join(collect_titles(docker_menu.show_docker_menu, docker_menu))
+    assert "Exportar imagens Docker para arquivo (.tar)" in docker_titles
+    assert "Importar imagens Docker de arquivo (.tar)" in docker_titles
+
+    md_titles = "\n".join(collect_titles(markdown_menu.show_markdown_menu, markdown_menu, needs_tty=True))
+    assert "área de transferência" in md_titles
+    assert "pasta de saída" in md_titles
+    assert "clipboard" not in md_titles.lower()
+    assert "pasta central" not in md_titles.lower()
+
+    dev_titles = "\n".join(collect_titles(dev_menu.show_dev_menu, dev_menu, needs_tty=True))
+    assert "Apagar branches Git locais e remotas já mescladas" in dev_titles
+    assert "Higienização Completa" not in dev_titles
+
+    sys_titles = "\n".join(collect_titles(menu.show_system_menu, menu))
+    assert "Atualizar o Utility Belt" in sys_titles
+    assert "Sobre o Utility Belt" in sys_titles
 
 
 @pytest.mark.parametrize("width", [20, 40, 80, 120])

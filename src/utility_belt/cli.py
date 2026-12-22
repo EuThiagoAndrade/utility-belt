@@ -16,6 +16,7 @@ from utility_belt.catalog import catalog
 from utility_belt.doctor import run_diagnostics
 from utility_belt.menu import show_menu
 from utility_belt.runner import run_tool
+from utility_belt.updater import run_upgrade
 
 app = typer.Typer(
     name="belt",
@@ -180,6 +181,22 @@ def run_command(
 @app.command(name="menu", help="Abre o menu interativo de navegação no terminal.")
 def interactive_menu() -> None:
     show_menu()
+
+
+@app.command(name="update", help="Atualiza a instalação global do Utility Belt via uv tool upgrade.")
+def update_command() -> None:
+    result = run_upgrade(interactive=False)
+    if result.returncode == 0:
+        typer.secho(result.summary, fg=typer.colors.GREEN, bold=True)
+        if result.details:
+            typer.echo(result.details)
+    elif result.returncode == 130:
+        typer.secho(result.summary, fg=typer.colors.YELLOW, err=True)
+    else:
+        typer.secho(f"Erro: {result.summary}", fg=typer.colors.RED, err=True)
+        if result.details:
+            typer.echo(result.details, err=True)
+    raise typer.Exit(code=result.returncode)
 
 
 @app.command(name="show-completion", help="Exibe instruções para autocompletar no shell sem modificar perfis.")

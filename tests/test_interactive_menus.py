@@ -295,7 +295,7 @@ class TestSubmenusNavigation:
             mock_select.return_value.ask.return_value = "exit"
             show_docker_menu()
             mock_clear.assert_called_once()
-            mock_header.assert_called_once_with(["UTILITY BELT", "DOCKER"])
+            mock_header.assert_called_once_with(["UTILITY BELT", "Imagens Docker"])
 
     def test_docker_menu_handles_keyboard_interrupt(self) -> None:
         """Menu Docker deve tratar KeyboardInterrupt graciosamente."""
@@ -315,7 +315,7 @@ class TestSubmenusNavigation:
             mock_select.return_value.ask.return_value = "exit"
             show_restic_menu()
             mock_clear.assert_called_once()
-            mock_header.assert_called_once_with(["UTILITY BELT", "RESTIC"])
+            mock_header.assert_called_once_with(["UTILITY BELT", "Backups (Restic)"])
 
     def test_restic_menu_handles_keyboard_interrupt(self) -> None:
         """Menu Restic deve tratar KeyboardInterrupt graciosamente."""

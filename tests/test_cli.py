@@ -1,12 +1,14 @@
 """Testes para a interface de linha de comando (CLI) do Utility Belt."""
 
 import json
+import re
 
 from typer.testing import CliRunner
 
 from utility_belt.cli import app
 
 runner = CliRunner()
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*[mK]")
 
 
 def test_cli_version() -> None:
@@ -59,3 +61,10 @@ def test_cli_show_completion() -> None:
     result = runner.invoke(app, ["show-completion", "powershell"])
     assert result.exit_code == 0
     assert "Register-ArgumentCompleter" in result.output
+
+
+def test_cli_update_help() -> None:
+    result = runner.invoke(app, ["update", "--help"])
+    assert result.exit_code == 0
+    clean = ANSI_RE.sub("", result.output).lower()
+    assert "atualiza" in clean and "uv tool upgrade" in clean

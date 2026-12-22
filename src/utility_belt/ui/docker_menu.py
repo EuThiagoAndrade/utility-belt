@@ -209,17 +209,18 @@ def import_images() -> None:
 
 
 def show_docker_menu() -> None:
-    """Ponto de entrada principal para o menu interativo do Docker."""
+    """Ponto de entrada principal para o menu interativo de imagens Docker."""
     while True:
         clear_screen()
-        render_header(["UTILITY BELT", "DOCKER"])
+        render_header(["UTILITY BELT", "Imagens Docker"])
         typer.echo()
         try:
-            choice = prompt(questionary.select,
-                "Menu Docker — Escolha uma opção:",
+            choice = prompt(
+                questionary.select,
+                "Imagens Docker — Escolha uma opção:",
                 choices=[
-                    questionary.Choice("[1] Exportar imagens para .tar", "export"),
-                    questionary.Choice("[2] Importar imagens de um .tar", "import"),
+                    questionary.Choice("[1] Exportar imagens Docker para arquivo (.tar)", "export"),
+                    questionary.Choice("[2] Importar imagens Docker de arquivo (.tar)", "import"),
                     menu_separator(),
                     questionary.Choice("[0] Voltar ao menu principal", "exit"),
                     menu_footer(),
@@ -230,9 +231,9 @@ def show_docker_menu() -> None:
             if not choice or choice == "exit":
                 break
             elif choice == "export":
-                run_dedicated_screen(["UTILITY BELT", "DOCKER", "EXPORTAR"], export_images)
+                run_dedicated_screen(["UTILITY BELT", "Imagens Docker", "Exportar imagens"], export_images)
             elif choice == "import":
-                run_dedicated_screen(["UTILITY BELT", "DOCKER", "IMPORTAR"], import_images)
+                run_dedicated_screen(["UTILITY BELT", "Imagens Docker", "Importar imagens"], import_images)
 
         except KeyboardInterrupt:
             break
