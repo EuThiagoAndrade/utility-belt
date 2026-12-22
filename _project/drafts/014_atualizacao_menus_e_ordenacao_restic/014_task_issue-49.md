@@ -7,7 +7,7 @@
 > **Plano:** `_project/drafts/014_atualizacao_menus_e_ordenacao_restic/014_plan.md`
 > **Branch:** `feature/issue-49`
 > **Worktree:** `c:\Programas\utility-belt`
-> **PR:** —
+> **PR:** [#50](https://github.com/EuThiagoAndrade/utility-belt/pull/50)
 > **Integração:** `Pendente`
 > **Início:** 2026-12-21
 > **Última atualização:** 2026-12-21
@@ -31,7 +31,7 @@ Implementar os 4 itens e as 3 ressalvas vinculantes (`R1–R3`) do plano aprovad
 - [x] Item 3: padronizar rótulos, descrições, prompts e breadcrumbs em `menu.py`, `restic_menu.py`, `docker_menu.py`, `markdown_menu.py` e `dev_menu.py`, preservando todos os `value`.
 - [x] Item 4 + R3: criar `tests/test_updater.py`, atualizar `tests/test_restic_menu.py`, `tests/test_ui_experience.py`, `tests/test_interactive_menus.py` e `tests/test_cli.py`, atualizar `README.md` e regerar `docs/assets/demo.gif` com `--self-check`.
 - [x] Executar gates mínimos (`validate_governance.py`, `ruff check`, `pytest`, `git diff --check`) e registrar evidências reais.
-- [ ] Fazer staging seletivo, commit semântico `feat(issue-49): ...`, push da branch e abrir PR revisável.
+- [x] Fazer staging seletivo, commit semântico `feat(issue-49): ...`, push da branch e abrir PR revisável.
 
 ## Evidências
 

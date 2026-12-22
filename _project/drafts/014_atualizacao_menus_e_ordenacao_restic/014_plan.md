@@ -280,7 +280,7 @@ Tornar o Utility Belt mais simples de manter e mais claro de operar no dia a dia
 | Campo | Valor |
 | :-- | :-- |
 | Issue(s) | [#49](https://github.com/EuThiagoAndrade/utility-belt/issues/49) |
-| PR(s) | — |
+| PR(s) | [#50](https://github.com/EuThiagoAndrade/utility-belt/pull/50) |
 | Branch(es) | `feature/issue-49` |
 | `handoff_schema_version` | `1` |
 | `handoff_id` | `EuThiagoAndrade/utility-belt+014+criar_issues+atualizacao-menus-ordenacao-restic+fa5b4de08fcc/issue-49` |
