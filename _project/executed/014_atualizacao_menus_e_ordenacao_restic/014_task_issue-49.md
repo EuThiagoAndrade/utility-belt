@@ -1,14 +1,14 @@
 # Task — Issue #49: Adicionar belt update, ordenar backups e clarificar menus
 
 > **Ciclo:** `014`
-> **Estado:** `Pronta para revisão`
+> **Estado:** `Concluída`
 > **Tipo:** `feature`
 > **Issue:** [#49](https://github.com/EuThiagoAndrade/utility-belt/issues/49)
-> **Plano:** `_project/drafts/014_atualizacao_menus_e_ordenacao_restic/014_plan.md`
+> **Plano:** `_project/executed/014_atualizacao_menus_e_ordenacao_restic/014_plan.md`
 > **Branch:** `feature/issue-49`
 > **Worktree:** `c:\Programas\utility-belt`
 > **PR:** [#50](https://github.com/EuThiagoAndrade/utility-belt/pull/50)
-> **Integração:** `Pendente`
+> **Integração:** `Integrada na main em efb26f0`
 > **Início:** 2026-12-21
 > **Última atualização:** 2026-12-21
 > **handoff_schema_version:** `1`
@@ -42,7 +42,7 @@ Implementar os 4 itens e as 3 ressalvas vinculantes (`R1–R3`) do plano aprovad
 | Governança (`validate_governance.py`) | `48 verificações \| 47 OK \| 1 Avisos \| 0 Falhas` (aviso esperado para próximo ciclo `015` enquanto `014` está `Em execução`) |
 | Demo GIF (`generate_demo.py --self-check` e regeração) | `Self-check OK`; `duration_ms: 33780`, `dimensions: [1104, 776]`, `bytes: 562802`, `frames: 48`, `blocked_attempts: 0` |
 | `git diff --check` | Limpo (exit code `0`) |
-| Checks remotos | Aguardando execução na PR |
+| Checks remotos | [CI #50946660579](https://github.com/EuThiagoAndrade/utility-belt/actions/runs/50946660579): `validate (ubuntu-latest)` pass (52s) e `validate (windows-latest)` pass (1m29s) |
 
 ## Decisões incidentais e desvios
 
@@ -50,7 +50,7 @@ Implementar os 4 itens e as 3 ressalvas vinculantes (`R1–R3`) do plano aprovad
 
 ## Resultado
 
-Implementação concluída e validada localmente dentro do escopo autorizado da issue `#49` (itens 1–4 e ressalvas vinculantes `R1–R3`). Pronta para publicação da branch `feature/issue-49` e abertura de PR revisável, aguardando revisão e autorização humana para merge.
+Entrega integrada na `main` via [PR #50](https://github.com/EuThiagoAndrade/utility-belt/pull/50) (merge commit `efb26f0a737b22f630bbe906d0db2f16d63c8724`), com a issue [#49](https://github.com/EuThiagoAndrade/utility-belt/issues/49) fechada automaticamente e ambos os checks remotos aprovados. Encerramento documental consolidado em `014_task_closure.md`.
 
 ### Handoff de execução
 

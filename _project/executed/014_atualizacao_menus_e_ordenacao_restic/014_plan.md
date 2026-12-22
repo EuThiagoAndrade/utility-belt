@@ -1,7 +1,7 @@
 # Plano de Implementação — Atualização integrada, ordenação de backups e clareza dos menus
 
 > **Ciclo:** `014`
-> **Status:** `Em Execução`
+> **Status:** `Concluído` (proposta documental, efetiva após integração da PR de closure)
 > **Versão:** `v1`
 > **Data de criação:** 2026-12-21
 > **Última atualização:** 2026-12-21
@@ -281,9 +281,9 @@ Tornar o Utility Belt mais simples de manter e mais claro de operar no dia a dia
 | :-- | :-- |
 | Issue(s) | [#49](https://github.com/EuThiagoAndrade/utility-belt/issues/49) |
 | PR(s) | [#50](https://github.com/EuThiagoAndrade/utility-belt/pull/50) |
-| Branch(es) | `feature/issue-49` |
+| Branch(es) | `feature/issue-49` (integrada na main em `efb26f0`) |
 | `handoff_schema_version` | `1` |
-| `handoff_id` | `EuThiagoAndrade/utility-belt+014+criar_issues+atualizacao-menus-ordenacao-restic+fa5b4de08fcc/issue-49` |
+| `handoff_id` | `EuThiagoAndrade/utility-belt+014+implementar_issue+issue-49+fa5b4de08fcc/integrado-efb26f0` |
 | Destino após conclusão | `_project/executed/014_atualizacao_menus_e_ordenacao_restic/014_plan.md` |
 
 ## Handoff de saída
@@ -383,6 +383,10 @@ Tornar o Utility Belt mais simples de manter e mais claro de operar no dia a dia
 
 ## Pós-mortem
 
-- **Data de conclusão:** —
-- **Desvios:** —
-- **Lições comprovadas:** —
+- **Data de conclusão:** 2026-12-21
+- **Desvios:**
+  - `github-mcp-server` retornou `401 Bad credentials`; utilizou-se a CLI `gh` autenticada localmente para criação da issue `#49`, abertura e integração da PR `#50`, seguindo o padrão já utilizado no ciclo `013`.
+  - Pequeno ajuste de ordenação de imports em `src/utility_belt/menu.py` apontado pelo `ruff` antes do commit final.
+- **Lições comprovadas:**
+  - Normalizar timestamps RFC3339 para UTC (tratando tz-aware e tz-naive) evita `TypeError` em misturas de formatos e mantém ordenação decrescente determinística nos menus do Restic.
+  - Preservar os valores internos (`value`) das opções de menu permite reformular completamente os rótulos e cabeçalhos sem quebrar o roteiro automatizado de captura de `scripts/generate_demo.py`.
