@@ -72,27 +72,42 @@ def show_markdown_menu() -> None:
     if not sys.stdin.isatty():
         typer.echo("O menu Markdown requer um terminal interativo (TTY).", err=True)
         return
-    choices = [questionary.Choice(label, value=value) for label, value in (
-        ("[1] Converter arquivo ou URL", "convert"),
-        ("[2] Converter pasta em lote", "batch"),
-        ("[3] Monitorar novos arquivos", "watch"),
-        ("[4] Converter caminho ou URL do clipboard", "clipboard"),
-        ("[5] Configurar pasta central", "config"),
-    )]
+    choices = [
+        questionary.Choice(label, value=value)
+        for label, value in (
+            ("[1] Converter um arquivo ou URL para Markdown", "convert"),
+            ("[2] Converter todos os arquivos de uma pasta", "batch"),
+            ("[3] Monitorar pasta e converter novos arquivos automaticamente", "watch"),
+            ("[4] Converter caminho ou URL da área de transferência", "clipboard"),
+            ("[5] Configurar pasta de saída dos arquivos convertidos", "config"),
+        )
+    ]
     choices.append(menu_separator())
     choices.append(questionary.Choice("[0] Voltar ao menu principal", "exit"))
     choices.append(menu_footer())
     while True:
         clear_screen()
-        render_header(["UTILITY BELT", "MARKDOWN"])
+        render_header(["UTILITY BELT", "Converter para Markdown"])
         try:
-            choice = prompt(questionary.select, "Markdown — Escolha uma opção:", choices=choices,
-                                        **menu_options())
+            choice = prompt(
+                questionary.select,
+                "Converter para Markdown — Escolha uma opção:",
+                choices=choices,
+                **menu_options(),
+            )
             if not choice or choice == "exit":
                 return
-            titles = {"convert": "Converter arquivo ou URL", "batch": "Converter pasta",
-                      "watch": "Monitorar novos arquivos", "clipboard": "Área de transferência",
-                      "config": "Configurar pasta de saída"}
-            run_dedicated_screen(["UTILITY BELT", "Markdown", titles[choice]], execute, choice)
+            titles = {
+                "convert": "Converter arquivo ou URL",
+                "batch": "Converter pasta",
+                "watch": "Monitorar pasta",
+                "clipboard": "Área de transferência",
+                "config": "Configurar pasta de saída",
+            }
+            run_dedicated_screen(
+                ["UTILITY BELT", "Converter para Markdown", titles[choice]],
+                execute,
+                choice,
+            )
         except KeyboardInterrupt:
             return

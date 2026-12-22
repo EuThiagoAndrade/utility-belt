@@ -1,10 +1,11 @@
 # Registro de ciclos
 
-> **Próximo ciclo:** `014`
-> **Última atualização:** 2026-11-03
+> **Próximo ciclo:** `015`
+> **Última atualização:** 2026-12-21
 
 | Ciclo | Assunto | Estado | Ideação | Plano | Issues | Encerramento |
 | :---- | :------ | :----- | :------ | :---- | :----- | :----------- |
+| `014` | Atualização Integrada, Ordenação de Backups e Clareza dos Menus | `Em execução` | `_project/ideations/014_atualizacao_menus_e_ordenacao_restic.md` | `_project/drafts/014_atualizacao_menus_e_ordenacao_restic/014_plan.md` | [#49](https://github.com/EuThiagoAndrade/utility-belt/issues/49) | — |
 | `013` | Tratamento Orientado de Erros no Restic | `Concluído` | `_project/ideations/013_tratamento_erros_restic.md` | `_project/executed/013_tratamento_erros_restic/013_plan.md` | [#46](https://github.com/EuThiagoAndrade/utility-belt/issues/46) | [PR #47](https://github.com/EuThiagoAndrade/utility-belt/pull/47) integrada em `98e3734`; closure [#48](https://github.com/EuThiagoAndrade/utility-belt/pull/48) |
 | `012` | Demonstração dos Menus em GIF | `Concluído` | — (solicitação direta; contexto no plano) | `_project/executed/012_demonstracao_gif_menus/012_plan.md` | [#42](https://github.com/EuThiagoAndrade/utility-belt/issues/42) | PRs [#43](https://github.com/EuThiagoAndrade/utility-belt/pull/43)/[#44](https://github.com/EuThiagoAndrade/utility-belt/pull/44) integradas; closure [#45](https://github.com/EuThiagoAndrade/utility-belt/pull/45) |
 | `000` | Fundação CLI e Distribuição | `Concluído` | — (bootstrap do projeto) | `_project/executed/000_fundacao_cli_distribuicao/000_plan.md` | — | Commit `8d8a028` |

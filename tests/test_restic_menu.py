@@ -151,4 +151,74 @@ def test_show_restic_menu_routes_to_unlock():
          patch("utility_belt.ui.restic_menu.prompt", side_effect=["unlock", "exit"]), \
          patch("utility_belt.ui.restic_menu.run_dedicated_screen") as mock_screen:
         rm.show_restic_menu()
-        mock_screen.assert_called_once_with(["UTILITY BELT", "RESTIC", "DESBLOQUEIO"], rm.do_unlock)
+        mock_screen.assert_called_once_with(
+            ["UTILITY BELT", "Backups (Restic)", "Destravar repositório de backup"],
+            rm.do_unlock,
+        )
+
+
+def test_sort_snapshots_newest_first_handles_timezones_mixed_and_invalid():
+    snapshots = [
+        {"id": "invalid_0", "time": "not-a-date"},
+        {"id": "old_utc", "time": "2026-01-10T10:00:00Z"},
+        {"id": "tz_later_utc", "time": "2026-06-01T10:00:00-04:00"},  # 14:00 UTC
+        {"id": "utc_earlier", "time": "2026-06-01T12:00:00+00:00"},   # 12:00 UTC
+        {"id": "naive_middle", "time": "2026-06-01T13:00:00"},        # 13:00 UTC (naive -> UTC)
+        {"id": "missing_time"},
+    ]
+    ordered = rm.sort_snapshots_newest_first(snapshots)
+    assert [s["id"] for s in ordered] == [
+        "tz_later_utc",
+        "naive_middle",
+        "utc_earlier",
+        "old_utc",
+        "missing_time",
+        "invalid_0",
+    ]
+    # Lista original não deve ser mutada
+    assert snapshots[0]["id"] == "invalid_0"
+
+
+def test_do_restore_lists_newest_backup_first_and_uses_backup_wording():
+    snapshots = [
+        {"id": "11111111aaaa", "time": "2026-01-01T08:00:00Z", "paths": ["C:\\dados"]},
+        {"id": "22222222bbbb", "time": "2026-05-15T14:30:00Z", "paths": ["C:\\dados"]},
+        {"id": "33333333cccc", "time": "2026-12-20T21:00:00Z", "paths": ["C:\\dados"]},
+    ]
+    captured: dict[str, object] = {}
+
+    def fake_prompt(factory, text, **kwargs):
+        captured["text"] = text
+        captured["choices"] = kwargs.get("choices", [])
+        return None  # Cancela logo após abrir seleção
+
+    with patch("utility_belt.ui.restic_menu.get_snapshots", return_value=snapshots), \
+         patch("utility_belt.ui.restic_menu.prompt", side_effect=fake_prompt):
+        rm.do_restore()
+
+    values = [c.value for c in captured["choices"]]
+    assert values == ["33333333cccc", "22222222bbbb", "11111111aaaa"]
+    assert "backup" in str(captured["text"]).lower()
+    assert "snapshot" not in str(captured["text"]).lower()
+
+
+def test_do_ls_lists_newest_backup_first_and_uses_backup_wording():
+    snapshots = [
+        {"id": "aaaa11110000", "time": "2026-02-01T09:00:00Z", "paths": ["C:\\docs"]},
+        {"id": "bbbb22220000", "time": "2026-11-10T18:45:00Z", "paths": ["C:\\docs"]},
+    ]
+    captured: dict[str, object] = {}
+
+    def fake_prompt(factory, text, **kwargs):
+        captured["text"] = text
+        captured["choices"] = kwargs.get("choices", [])
+        return None
+
+    with patch("utility_belt.ui.restic_menu.get_snapshots", return_value=snapshots), \
+         patch("utility_belt.ui.restic_menu.prompt", side_effect=fake_prompt):
+        rm.do_ls()
+
+    values = [c.value for c in captured["choices"]]
+    assert values == ["bbbb22220000", "aaaa11110000"]
+    assert "backup" in str(captured["text"]).lower()
+    assert "snapshot" not in str(captured["text"]).lower()

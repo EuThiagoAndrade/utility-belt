@@ -23,6 +23,7 @@ from utility_belt.ui.screen import (
     run_dedicated_screen,
     tool_choice,
 )
+from utility_belt.updater import UPGRADE_COMMAND_STR, run_upgrade
 
 
 def show_menu() -> None:
@@ -43,11 +44,11 @@ def show_menu() -> None:
             escolha = prompt(questionary.select,
                 "Escolha uma ferramenta",
                 choices=[
-                    tool_choice(1, "Restic", "Backup, restauração e integridade", "restic"),
-                    tool_choice(2, "Docker", "Exportar e importar imagens", "docker"),
-                    tool_choice(3, "Markdown", "Converter arquivos, URLs e pastas", "markdown"),
-                    tool_choice(4, "Desenvolvimento", "Faxineiro de caches e Git-Tidy", "dev"),
-                    tool_choice(5, "Sistema", "Diagnóstico e informações do computador", "system"),
+                    tool_choice(1, "Backups (Restic)", "Criar, restaurar e verificar backups", "restic"),
+                    tool_choice(2, "Imagens Docker", "Exportar e importar imagens em arquivos .tar", "docker"),
+                    tool_choice(3, "Converter para Markdown", "Converter arquivos, pastas, URLs e área de transferência", "markdown"),
+                    tool_choice(4, "Ferramentas de Desenvolvimento", "Limpar caches de projetos e branches Git antigas", "dev"),
+                    tool_choice(5, "Sistema e Atualização", "Diagnóstico, informações do computador e atualização", "system"),
                     menu_separator(),
                     questionary.Choice("[0] Sair", value="sair"),
                     menu_footer(),
@@ -105,34 +106,70 @@ def show_menu() -> None:
 
 
 def show_system_menu() -> None:
-    actions = {"doctor": ("Verificar ambiente", _show_diagnostics),
-               "sysinfo": ("Informações do computador", _run_system_info),
-               "about": ("Sobre o Utility Belt", _show_about)}
+    actions = {
+        "doctor": ("Diagnosticar dependências e ambiente", _show_diagnostics),
+        "sysinfo": ("Informações do computador e do Python", _run_system_info),
+        "update": ("Atualizar o Utility Belt", _run_update),
+        "about": ("Sobre o Utility Belt", _show_about),
+    }
     while True:
         clear_screen()
-        render_header(["UTILITY BELT", "Sistema"])
+        render_header(["UTILITY BELT", "Sistema e Atualização"])
         typer.echo()
         try:
-            choice = prompt(questionary.select, "Escolha uma opção", choices=[
-                questionary.Choice("[1] Verificar ambiente", value="doctor"),
-                questionary.Choice("[2] Informações do computador", value="sysinfo"),
-                questionary.Choice("[3] Sobre o Utility Belt", value="about"),
-                menu_separator(),
-                questionary.Choice("[0] Voltar ao menu principal", value="exit"),
-                menu_footer(),
-            ], **menu_options())
+            choice = prompt(
+                questionary.select,
+                "Sistema e Atualização — Escolha uma opção:",
+                choices=[
+                    questionary.Choice("[1] Diagnosticar dependências e ambiente (Doctor)", value="doctor"),
+                    questionary.Choice("[2] Ver informações do computador e do Python", value="sysinfo"),
+                    questionary.Choice("[3] Atualizar o Utility Belt", value="update"),
+                    questionary.Choice("[4] Sobre o Utility Belt", value="about"),
+                    menu_separator(),
+                    questionary.Choice("[0] Voltar ao menu principal", value="exit"),
+                    menu_footer(),
+                ],
+                **menu_options(),
+            )
         except KeyboardInterrupt:
             return
         if not choice or choice == "exit":
             return
         label, action = actions[choice]
-        run_dedicated_screen(["UTILITY BELT", "Sistema", label], action)
+        run_dedicated_screen(["UTILITY BELT", "Sistema e Atualização", label], action)
+
+
+def _run_update() -> None:
+    """Atualiza a instalação do Utility Belt via uv tool upgrade mediante confirmação."""
+    message(
+        "INFO",
+        "Atualização do Utility Belt",
+        details=f"Comando que será executado: {UPGRADE_COMMAND_STR}",
+    )
+    confirmed = prompt(
+        questionary.confirm,
+        "Deseja executar a atualização agora?",
+        default=False,
+    )
+    if not confirmed:
+        message("CANCELADO", "Atualização cancelada pelo usuário.")
+        return
+
+    result = run_upgrade(interactive=True)
+    if result.returncode == 0:
+        message("SUCESSO", result.summary, details=result.details or None)
+    elif result.returncode == 130:
+        message("CANCELADO", result.summary)
+    else:
+        message("ERRO", result.summary, details=result.details or None)
 
 
 def _show_about() -> None:
-    message("INFO", f"Utility Belt — versão {__version__}",
-            details="O Canivete Suíço de Terminal\nFerramentas para Windows e Linux.\n"
-                    "Para atualizar sua instalação: uv tool upgrade utility-belt")
+    message(
+        "INFO",
+        f"Utility Belt — versão {__version__}",
+        details="O Canivete Suíço de Terminal\nFerramentas para Windows e Linux.",
+    )
 
 
 def _show_diagnostics() -> None:

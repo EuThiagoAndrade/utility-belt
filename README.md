@@ -47,11 +47,15 @@ uv tool install "git+https://github.com/EuThiagoAndrade/utility-belt.git@main"
 uv tool update-shell
 ```
 
-Para atualizar para a versão mais recente em qualquer máquina:
+Para atualizar para a versão mais recente em qualquer máquina, use o comando integrado ou o `uv` diretamente:
 
 ```bash
+belt update
+# ou diretamente via uv:
 uv tool upgrade utility-belt
 ```
+
+A atualização também está disponível de forma guiada no menu interativo em **Sistema e Atualização → Atualizar o Utility Belt**.
 
 Para verificar a versão instalada:
 
@@ -83,10 +87,10 @@ belt dev menu         # Menu interativo de ferramentas de desenvolvimento (ou ap
 
 > **Nota:** Em ambientes não interativos (como rotinas de CI ou cron jobs), chamar `belt` sem argumentos exibe a ajuda padrão em vez de aguardar entrada do usuário.
 
-O menu principal apresenta **Restic**, **Docker**, **Markdown**, **Desenvolvimento** e **Sistema**, com
-descrições curtas e seleção destacada. **Desenvolvimento** reúne o Faxineiro de Caches (Janitor)
-e o Higienizador Git-Tidy (local e remoto). **Sistema** reúne Verificar ambiente,
-Informações do computador e Sobre o Utility Belt. Navegue com ↑↓ e Enter;
+O menu principal apresenta **Backups (Restic)**, **Imagens Docker**, **Converter para Markdown**, **Ferramentas de Desenvolvimento** e **Sistema e Atualização**, com
+descrições autoexplicativas e seleção destacada. **Backups (Restic)** lista os backups do mais recente para o mais antigo ao restaurar ou ver arquivos. **Ferramentas de Desenvolvimento** reúne a limpeza de caches de projetos (Janitor)
+e a remoção de branches Git locais e remotas já mescladas (Git-Tidy). **Sistema e Atualização** reúne o diagnóstico de dependências (Doctor),
+informações do computador e do Python, atualização integrada (`belt update`) e Sobre o Utility Belt. Navegue com ↑↓ e Enter;
 em telas de seleção múltipla (checklists), a Barra de Espaço marca/desmarca, a tecla 'a' seleciona
 todos e Enter confirma; Ctrl+C volta do submenu ou encerra o menu principal. Os números identificam as
 opções; a seleção é por setas e Enter.
@@ -134,6 +138,14 @@ Para conferir o cálculo localmente, sem alterar arquivos ou publicar:
 
 ```bash
 uv run python scripts/release.py
+```
+
+### Atualização do Utility Belt (`belt update`)
+
+Atualiza a instalação global gerenciada pelo `uv` executando `uv tool upgrade utility-belt`, com verificação prévia do `uv` no `PATH` e diagnóstico orientado em caso de erro:
+
+```bash
+belt update
 ```
 
 ### Diagnóstico e Saúde do Ambiente (`belt doctor`)
