@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.0 (2027-01-01)
+
+- feat(restic): avisar quando a lista de exclusões omite arquivos do Git
+- docs(cycle-014): vincular PR #51 na task de closure e registro de ciclos
+- docs(cycle-014): encerrar ciclo de atualização, ordenação de backups e menus
+
 ## v0.7.0 (2026-12-22)
 
 - chore(issue-49): registrar PR #50 na task e no plano
