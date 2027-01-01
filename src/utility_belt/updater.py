@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import glob
 import os
 import shutil
 import subprocess
@@ -12,6 +13,11 @@ import typer
 
 UPGRADE_ARGS = ("tool", "upgrade", "utility-belt")
 UPGRADE_COMMAND_STR = "uv tool upgrade utility-belt"
+# Diferente de 'upgrade', recria os atalhos mesmo se a versão já for a atual.
+REINSTALL_COMMAND_STR = (
+    'uv tool install --force "git+https://github.com/EuThiagoAndrade/utility-belt.git@main"'
+)
+_LAUNCHERS = ("belt.exe", "utility-belt.exe")
 
 _WINDOWS_LOCK_HINTS = (
     "os error 5",
@@ -54,6 +60,59 @@ def _is_up_to_date(stderr: str) -> bool:
     return "nothing to upgrade" in stderr.lower()
 
 
+def _launcher_dir(uv_exe: str) -> str | None:
+    """Pasta onde o uv instala os atalhos das ferramentas."""
+    try:
+        res = subprocess.run(
+            [uv_exe, "tool", "dir", "--bin"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except OSError:
+        return None
+    return res.stdout.strip() or None if res.returncode == 0 else None
+
+
+def _discard(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass  # Ainda em uso; sai na próxima atualização.
+
+
+def _set_launchers_aside(uv_exe: str) -> list[tuple[str, str]]:
+    """Renomeia os atalhos: o Windows não deixa substituir um executável em uso, mas deixa renomear."""
+    folder = _launcher_dir(uv_exe) if os.name == "nt" else None
+    if not folder:
+        return []
+    moved = []
+    for name in _LAUNCHERS:
+        launcher = os.path.join(folder, name)
+        for leftover in glob.glob(glob.escape(launcher) + ".old*"):
+            _discard(leftover)
+        backup = f"{launcher}.old-{os.getpid()}"
+        try:
+            os.replace(launcher, backup)
+        except OSError:
+            continue  # Ausente ou bloqueado: o uv segue e relata o erro, se houver.
+        moved.append((launcher, backup))
+    return moved
+
+
+def _restore_launchers(moved: list[tuple[str, str]]) -> None:
+    """Devolve os atalhos que o uv não recriou e descarta as cópias dos demais."""
+    for launcher, backup in moved:
+        if os.path.exists(launcher):
+            _discard(backup)
+            continue
+        try:
+            os.replace(backup, launcher)
+        except OSError as exc:
+            typer.echo(f"Não foi possível restaurar '{launcher}' (cópia em '{backup}'): {exc}", err=True)
+
+
 def run_upgrade(*, interactive: bool = False) -> UpgradeResult:
     """Executa 'uv tool upgrade utility-belt' com diagnóstico orientado e retorno real."""
     uv_exe = shutil.which("uv")
@@ -70,7 +129,9 @@ def run_upgrade(*, interactive: bool = False) -> UpgradeResult:
 
     typer.echo(f"Executando '{UPGRADE_COMMAND_STR}'...")
 
+    moved: list[tuple[str, str]] = []
     try:
+        moved = _set_launchers_aside(uv_exe)
         res = subprocess.run(
             [uv_exe, *UPGRADE_ARGS],
             stdout=None,
@@ -99,6 +160,8 @@ def run_upgrade(*, interactive: bool = False) -> UpgradeResult:
             summary="Não foi possível iniciar o comando de atualização.",
             details=str(exc),
         )
+    finally:
+        _restore_launchers(moved)
 
     stderr_text = res.stderr if isinstance(res.stderr, str) else ""
     if stderr_text:
@@ -134,8 +197,8 @@ def run_upgrade(*, interactive: bool = False) -> UpgradeResult:
                 "O Windows impediu a substituição do executável enquanto o Utility Belt está em uso."
             ),
             details=(
-                "Feche o Utility Belt e execute manualmente no terminal:\n"
-                f"  {UPGRADE_COMMAND_STR}"
+                "Feche todas as janelas do Utility Belt e execute no terminal:\n"
+                f"  {REINSTALL_COMMAND_STR}"
             ),
             stderr=stderr_text,
         )
@@ -147,7 +210,7 @@ def run_upgrade(*, interactive: bool = False) -> UpgradeResult:
             summary="O Utility Belt não está instalado como ferramenta global do uv.",
             details=(
                 f"O comando '{UPGRADE_COMMAND_STR}' aplica-se a instalações feitas com:\n"
-                '  uv tool install "git+https://github.com/EuThiagoAndrade/utility-belt.git@main"'
+                f"  {REINSTALL_COMMAND_STR}"
             ),
             stderr=stderr_text,
         )

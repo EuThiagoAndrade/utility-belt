@@ -148,6 +148,8 @@ Atualiza a instalação global gerenciada pelo `uv` executando `uv tool upgrade 
 belt update
 ```
 
+No Windows, os atalhos em uso são renomeados durante a atualização e restaurados se ela falhar. Um arquivo `belt.exe.old-*` pode sobrar na pasta de atalhos do `uv`; a atualização seguinte o remove.
+
 ### Diagnóstico e Saúde do Ambiente (`belt doctor`)
 
 O `doctor` avalia a plataforma, executável Python, arquivo de configuração e disponibilidade de dependências externas no `PATH`:

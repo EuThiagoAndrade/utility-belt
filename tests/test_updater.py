@@ -2,17 +2,29 @@
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 from typer.testing import CliRunner
 
-from utility_belt import menu
+from utility_belt import menu, updater
 from utility_belt.cli import app
 from utility_belt.updater import UpgradeResult, run_upgrade
 
 runner = CliRunner()
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[mK]")
+
+
+@pytest.fixture(autouse=True)
+def launcher_dir(tmp_path: Path, monkeypatch) -> Path:
+    """Nenhum teste toca nos atalhos reais do computador."""
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    monkeypatch.setattr(updater, "_launcher_dir", lambda _: str(folder))
+    return folder
 
 
 def _strip_ansi(text: str) -> str:
@@ -78,7 +90,51 @@ def test_run_upgrade_windows_lock_error() -> None:
         assert res.returncode == 1
         assert res.status == "windows_lock"
         assert "windows" in res.summary.lower()
-        assert "uv tool upgrade utility-belt" in res.details
+        # 'uv tool upgrade' responderia "Nothing to upgrade" sem recriar o atalho.
+        assert "uv tool install --force" in res.details
+
+
+def _names(folder: Path) -> list[str]:
+    return sorted(path.name for path in folder.iterdir())
+
+
+@pytest.mark.parametrize("returncode", [0, 1])
+def test_launchers_are_replaced_or_restored(launcher_dir: Path, returncode: int) -> None:
+    for name in ("belt.exe", "utility-belt.exe"):
+        (launcher_dir / name).write_text("antigo")
+    (launcher_dir / "belt.exe.old-1").write_text("sobra")
+    (launcher_dir / "outro.exe").write_text("alheio")
+
+    def fake_uv(*args, **kwargs):
+        assert not (launcher_dir / "belt.exe").exists()
+        # O uv recria só um atalho; o outro precisa voltar.
+        (launcher_dir / "belt.exe").write_text("novo")
+        return MagicMock(returncode=returncode, stderr="")
+
+    with patch("utility_belt.updater.shutil.which", return_value="uv.exe"), \
+         patch("utility_belt.updater.os.name", "nt"), \
+         patch("utility_belt.updater.subprocess.run", side_effect=fake_uv):
+        assert run_upgrade().returncode == returncode
+    assert _names(launcher_dir) == ["belt.exe", "outro.exe", "utility-belt.exe"]
+    assert (launcher_dir / "belt.exe").read_text() == "novo"
+    assert (launcher_dir / "utility-belt.exe").read_text() == "antigo"
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt, FileNotFoundError("uv"), OSError("falha")])
+def test_launchers_are_restored_when_uv_does_not_finish(launcher_dir: Path, error) -> None:
+    (launcher_dir / "belt.exe").write_text("antigo")
+    with patch("utility_belt.updater.shutil.which", return_value="uv.exe"), \
+         patch("utility_belt.updater.os.name", "nt"), \
+         patch("utility_belt.updater.subprocess.run", side_effect=error):
+        assert run_upgrade().returncode != 0
+    assert _names(launcher_dir) == ["belt.exe"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="comportamento fora do Windows")
+def test_launchers_are_untouched_outside_windows(launcher_dir: Path) -> None:
+    (launcher_dir / "belt.exe").write_text("antigo")
+    assert updater._set_launchers_aside("uv") == []
+    assert _names(launcher_dir) == ["belt.exe"]
 
 
 def test_run_upgrade_not_installed_as_uv_tool() -> None:
