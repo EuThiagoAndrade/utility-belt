@@ -160,6 +160,20 @@ def restic_init(
     _exec_restic_tool("init", args)
 
 
+@restic_app.command(name="excludes", help="Cria a lista de exclusões padrão ou compara a sua com ela, sem alterá-la.")
+def restic_excludes(
+    output: Path | None = typer.Option(None, "--output", "-o", help="Arquivo a criar ou comparar (padrão: o do perfil)."),
+    profile: str | None = typer.Option(None, "--profile", "-p", help="Nome do perfil de configuração."),
+) -> None:
+    args: list[str] = []
+    if output:
+        args.extend(["--output", str(output)])
+    if profile:
+        args.extend(["--profile", profile])
+
+    _exec_restic_tool("excludes", args)
+
+
 @restic_app.command(name="migrate-config", help="Migra a configuração do ResticMenu para o config.toml do Utility Belt.")
 def restic_migrate_config() -> None:
     _exec_restic_tool("migrate-config", [])

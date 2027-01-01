@@ -19,8 +19,15 @@ from utility_belt.config import (
     load_config,
     migrate_legacy_restic_config,
     save_config,
+    set_profile,
 )
 from utility_belt.restic_diagnostics import diagnose_restic_result, format_cli_guidance
+from utility_belt.restic_excludes import (
+    check_exclude_file,
+    compare_with_template,
+    create_from_template,
+    default_exclude_file,
+)
 
 
 def overlaps(a: Path | str, b: Path | str) -> bool:
@@ -141,6 +148,23 @@ class ResticController:
             raise ValueError("Configuração do repositório retornou JSON inválido.")
 
 
+def confirm_exclusions(source: Path, exclude_file: str | None, can_ask: bool) -> bool:
+    """Avisa sobre a lista de exclusões. Retorna False se o usuário desistir do backup."""
+    if exclude_file:
+        print("\nConferindo a lista de exclusões...", flush=True)
+    warning, needs_confirmation = check_exclude_file(source, exclude_file)
+    if not warning:
+        return True
+    print(f"\nAviso: {warning}", file=sys.stderr, flush=True)
+    if not needs_confirmation or not can_ask:
+        return True
+    try:
+        answer = input("\nFazer o backup mesmo assim? [s/N] ")
+    except EOFError:
+        answer = ""
+    return answer.strip().lower() in {"s", "sim"}
+
+
 def cmd_backup(args: argparse.Namespace) -> int:
     profile = get_profile(args.profile).get("restic", {})
     repo = args.repo or profile.get("repo")
@@ -176,6 +200,11 @@ def cmd_backup(args: argparse.Namespace) -> int:
     except ValueError as err:
         print(f"Erro: {err}", file=sys.stderr)
         return 2
+
+    can_ask = sys.stdin.isatty() and not args.non_interactive and not args.dry_run
+    if not confirm_exclusions(source_path, exclude_file, can_ask):
+        print("Backup cancelado. Nada foi copiado.", file=sys.stderr)
+        return 1
 
     restic_args = ["backup", str(source_path)]
     if exclude_file and Path(exclude_file).is_file():
@@ -399,6 +428,32 @@ def cmd_init(args: argparse.Namespace) -> int:
     return proc.returncode
 
 
+def cmd_excludes(args: argparse.Namespace) -> int:
+    """Cria a lista de exclusões a partir do modelo ou compara a existente."""
+    profile_name = args.profile or load_config().get("default_profile", "padrao")
+    profile = get_profile(profile_name)
+    configured = profile.get("restic", {}).get("exclude_file")
+    target = Path(args.output or configured or default_exclude_file()).absolute()
+
+    try:
+        if create_from_template(target):
+            print(f"Lista de exclusões criada em '{target}'.")
+        else:
+            print(f"A lista '{target}' já existe e não foi alterada.")
+            print(compare_with_template(target) or "Ela tem as mesmas regras do modelo.")
+    except OSError as err:
+        print(f"Erro: não foi possível usar '{target}': {err}", file=sys.stderr)
+        return 1
+
+    if not configured and not args.output:
+        profile.setdefault("restic", {})["exclude_file"] = str(target)
+        set_profile(profile_name, profile)
+        print(f"O perfil '{profile_name}' passou a usar essa lista.")
+    elif not configured or Path(configured).absolute() != target:
+        print("O perfil não foi alterado. Use --exclude-file ou ajuste o perfil para usar essa lista.")
+    return 0
+
+
 def cmd_migrate_config() -> int:
     print("Tentando migrar configuração legada do ResticMenu...")
     migrated = migrate_legacy_restic_config()
@@ -460,6 +515,11 @@ def main() -> int:
     p_init.add_argument("--repo", required=True, help="Caminho do novo repositório")
     p_init.add_argument("--profile", help="Perfil onde salvar o ID gerado")
 
+    # Excludes
+    p_excludes = subparsers.add_parser("excludes", help="Cria ou compara a lista de exclusões")
+    p_excludes.add_argument("--output", help="Arquivo a criar ou comparar")
+    p_excludes.add_argument("--profile", help="Nome do perfil de configuração")
+
     # Migrate config
     subparsers.add_parser("migrate-config", help="Migra config do ResticMenu para config.toml")
 
@@ -477,6 +537,8 @@ def main() -> int:
         return cmd_unlock(args)
     elif args.subcommand == "init":
         return cmd_init(args)
+    elif args.subcommand == "excludes":
+        return cmd_excludes(args)
     elif args.subcommand == "migrate-config":
         return cmd_migrate_config()
     return 1

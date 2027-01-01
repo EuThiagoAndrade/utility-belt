@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import questionary
@@ -17,11 +18,18 @@ from utility_belt.restic_diagnostics import (
     diagnose_restic_result,
     format_menu_guidance,
 )
+from utility_belt.restic_excludes import (
+    check_exclude_file,
+    compare_with_template,
+    create_from_template,
+    default_exclude_file,
+)
 from utility_belt.ui.screen import (
     clear_screen,
     menu_footer,
     menu_options,
     menu_separator,
+    message,
     prompt,
     render_header,
     run_dedicated_screen,
@@ -205,6 +213,26 @@ def run_restic(
     return res
 
 
+def _offer_exclude_template(exclude_file: str) -> str:
+    """Oferece a lista padrão quando falta uma; a existente só é comparada."""
+    if exclude_file and os.path.exists(exclude_file):
+        differences = compare_with_template(Path(exclude_file)) if os.path.isfile(exclude_file) else ""
+        if differences:
+            message("INFO", "Sua lista de exclusões difere do modelo (nada foi alterado):", details=differences)
+        return exclude_file
+
+    target = Path(exclude_file) if exclude_file else default_exclude_file()
+    question = (
+        f"O arquivo '{target}' não existe. Criar com a lista de exclusões padrão?"
+        if exclude_file
+        else f"Usar a lista de exclusões padrão, em '{target}'?"
+    )
+    if not prompt(questionary.confirm, question, default=True):
+        return exclude_file
+    create_from_template(target)
+    return str(target)
+
+
 def show_wizard() -> None:
     """Assistente passo-a-passo para novos usuários."""
     status_message("\n=== Assistente de Configuração Restic ===", fg=typer.colors.CYAN)
@@ -228,6 +256,7 @@ def show_wizard() -> None:
     exclude_file = prompt(questionary.path, "Arquivo de exclusão (opcional):", default=restic_config.get("exclude_file", ""))
     if exclude_file is None:
         return
+    exclude_file = _offer_exclude_template(exclude_file)
 
     global _session_password
     password = prompt(questionary.password, "Senha do repositório:")
@@ -272,8 +301,17 @@ def do_backup() -> None:
         cmd.append("--dry-run")
 
     exclude_file = restic_config.get("exclude_file")
-    if exclude_file and os.path.exists(exclude_file):
-        cmd.extend(["--exclude-file", exclude_file])
+    if exclude_file:
+        status_message("Conferindo a lista de exclusões...", fg=typer.colors.CYAN)
+        warning, needs_confirmation = check_exclude_file(source, exclude_file)
+        if warning:
+            message("AVISO", "Confira a lista de exclusões.", details=warning)
+        if needs_confirmation and not dry_run:
+            if not prompt(questionary.confirm, "Fazer o backup mesmo assim?", default=False):
+                status_message("Backup cancelado. Nada foi copiado.", fg=typer.colors.YELLOW)
+                return
+        if os.path.isfile(exclude_file):
+            cmd.extend(["--exclude-file", exclude_file])
 
     status_message(f"\nIniciando backup de {source} para {repo}...", fg=typer.colors.CYAN)
     res = run_restic(cmd)
@@ -505,6 +543,7 @@ def edit_config() -> None:
     exclude_file = prompt(questionary.path, "Arquivo de exclusões:", default=restic_config.get("exclude_file", ""))
     if exclude_file is None:
         return
+    exclude_file = _offer_exclude_template(exclude_file)
 
     restic_config.update({
         "repo": repo,

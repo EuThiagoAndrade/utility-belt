@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install uv==0.12.13
+      # Habilita os testes que conferem as exclusões com o Restic real.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y restic
       - run: uv run --group dev python scripts/validate_governance.py
       - run: uv run --group dev ruff check
       - run: uv run --group dev pytest
