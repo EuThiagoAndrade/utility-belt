@@ -1,0 +1,43 @@
+# Lista padrão de exclusões do Restic (Utility Belt)
+#
+# Só entra aqui o que pode ser refeito: dependências, caches e artefatos.
+# Cada regra vale para arquivo ou pasta com aquele nome, em qualquer nível.
+# Evite curingas abertos: "**/env*" também exclui "env.ts" e "enviar-aviso.sh".
+
+# Dependências Node.js
+**/node_modules
+**/.pnpm-store
+
+# Caches de frameworks frontend
+**/.next
+**/.nuxt
+**/.turbo
+**/.parcel-cache
+**/.svelte-kit
+**/.angular
+
+# Ambientes virtuais Python (".venv*" cobre nomes como ".venv-win")
+**/.venv*
+**/venv
+**/env
+
+# Caches e bytecode Python
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+
+# Artefatos de build e relatórios de teste
+# Risco: também excluem conteúdo próprio com esses nomes, como "docs/build".
+# Para manter um deles, acrescente depois da regra, por exemplo: !**/docs/build
+**/dist
+**/build
+**/coverage
+**/.cache
+
+# Logs e arquivos do sistema
+# Risco: "*.log" também exclui logs guardados de propósito.
+**/*.log
+**/.DS_Store
+**/Thumbs.db

@@ -203,6 +203,9 @@ belt restic backup --source /origem --repo /caminho/do/repositorio
 belt restic backup --profile trabalho                 # Utiliza parâmetros salvos no perfil
 belt restic backup --profile trabalho --dry-run
 
+# Criar a lista de exclusões padrão ou comparar a sua com ela (nunca sobrescreve)
+belt restic excludes
+
 # Listar snapshots existentes no repositório
 belt restic snapshots --profile trabalho
 
@@ -221,6 +224,26 @@ belt restic unlock --profile trabalho
 # Migrar configurações legadas do ResticMenu para o config.toml do Utility Belt
 belt restic migrate-config
 ```
+
+#### Lista de Exclusões
+
+`belt restic excludes` cria a lista a partir do [modelo do projeto](src/utility_belt/data/restic_excludes.txt), que é o mesmo em todo computador com a mesma versão do Utility Belt. Sem `--output`, usa o arquivo do perfil; se o perfil não tiver um, cria `restic_excludes.txt` na pasta de configuração e passa a usá-lo. Uma lista que já existe não é alterada: o comando só mostra as regras diferentes. No menu, a mesma oferta aparece em **Configuração inicial guiada** e **Alterar pastas e arquivo de exclusões**.
+
+**Aviso antes do backup.** Quando há uma lista, o Belt mostra os arquivos dos repositórios Git da origem que ela deixaria de fora: os versionados e os novos ainda sem `git add`. Quem aplica as regras é o próprio Restic, em uma simulação com repositório temporário; o repositório e a senha reais não são usados.
+
+- No terminal, o Belt pergunta se deve continuar, e a resposta padrão é não. Recusar encerra com código `1`.
+- Com `--non-interactive`, sem terminal ou com `--dry-run`, ele só avisa em `stderr` e continua. Use `--non-interactive` em tarefas agendadas.
+- Se a lista configurada não existe, ele avisa e faz o backup sem exclusões.
+- Uma pasta inteira que o Git não versiona, como `env/` ou `node_modules/`, não gera aviso, mesmo que seja nova. Links simbólicos e arquivos fora de repositórios Git também não são conferidos.
+
+**Cuidado com regras amplas.** Cada regra vale para arquivos e pastas em qualquer nível:
+
+| Regra | O que também exclui | No modelo |
+| :-- | :-- | :-- |
+| `**/env*` | `env.ts`, `enviar-aviso.sh`, `envelope.pdf` | `**/env` |
+| `**/venv*` | `venv_notes.md` | `**/venv` e `**/.venv*` |
+| `**/build`, `**/dist`, `**/coverage` | Conteúdo próprio com esse nome, como `docs/build` | Mantidas; para preservar um caso, acrescente depois `!**/docs/build` |
+| `**/*.log` | Logs guardados de propósito | Mantida |
 
 #### Tratamento de Erros e Desbloqueio Seguro no Restic
 
@@ -339,23 +362,25 @@ belt show-completion fish
 
 O Utility Belt salva suas configurações de forma atômica no diretório padrão do sistema operacional gerenciado pelo [`platformdirs`](https://github.com/tox-dev/platformdirs):
 
-- **Windows:** `%APPDATA%\utility-belt\config.toml`
+- **Windows:** `%LOCALAPPDATA%\utility-belt\utility-belt\config.toml`
 - **Linux:** `~/.config/utility-belt/config.toml`
 
 ### Exemplo de estrutura do `config.toml`:
 
 ```toml
-[general]
-confirm_destructive = true
-default_log_level = "INFO"
+schema_version = 1
+default_profile = "padrao"
 
-[restic.profiles.padrao]
-repository = "D:/Backups/Geral"
+[profiles.padrao.restic]
+repo = "D:/Backups/Geral"
+source = "C:/Projetos"
+restore_parent = "C:/Projetos_restaurados"
 exclude_file = ""
 
-[restic.profiles.projetos]
-repository = "/mnt/backup/projetos"
-exclude_file = "/mnt/backup/projetos/excludes.txt"
+[profiles.projetos.restic]
+repo = "/mnt/backup/projetos"
+source = "/home/usuario/projetos"
+exclude_file = "/home/usuario/.config/utility-belt/restic_excludes.txt"
 ```
 
 ---
