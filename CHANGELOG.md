@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.1 (2027-01-01)
+
+- fix(update): permitir que o belt se atualize no Windows
+
 ## v0.8.0 (2027-01-01)
 
 - feat(restic): avisar quando a lista de exclusões omite arquivos do Git
