@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Bloqueia arquivos de ambiente, arquivos grandes e segredos óbvios (inclusive UTF-16 no Windows).
+# Depois roda o lint (`ruff check`). Regras em AGENTS.md e docs/security.md.
+set -euo pipefail
+
+limite=$((2 * 1024 * 1024))
+falha=0
+
+while IFS= read -r -d '' arq; do
+  nome=$(basename "$arq")
+  if [[ "$nome" == .env* && "$nome" != ".env.example" ]]; then
+    echo "bloqueado: arquivo de ambiente '$arq'"
+    falha=1
+  fi
+  tam=$(git cat-file -s ":$arq" 2>/dev/null || echo 0)
+  if (( tam > limite )); then
+    echo "bloqueado: '$arq' tem $tam bytes (limite de 2 MB)"
+    falha=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMRT -z)
+
+padrao_segredo='BEGIN (RSA |OPENSSH |EC |PGP )?PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|pst_[A-Za-z0-9_-]{16,}::[A-Za-z0-9_=+/-]{16,}'
+# O grep precisa ler o diff até o fim: com `-q` ou saída em /dev/null, ele fecha o pipe no primeiro
+# achado e o pipefail faria o hook aceitar o segredo. Por isso conta as linhas.
+# O `--text` traz também o que o Git trata como binário, e o `tr` tira os bytes nulos: texto em
+# UTF-16, que o `>` do Windows PowerShell 5.1 gera, fica legível para a busca, com ou sem BOM.
+# Limite: conteúdo comprimido ou codificado (dentro de PDF, imagem, zip, base64) não é examinado.
+busca=$(
+  set +e
+  git diff --cached --text -U0 --diff-filter=ACMRT --no-color --no-ext-diff --no-textconv |
+    LC_ALL=C tr -d '\000' |
+    LC_ALL=C grep -aEc "^\+.*($padrao_segredo)"
+  echo "${PIPESTATUS[*]}"
+)
+case "${busca##*$'\n'}" in
+  "0 0 1") ;; # diff lido, nada encontrado
+  "0 0 0")
+    echo "bloqueado: possível segredo no conteúdo adicionado"
+    falha=1
+    ;;
+  *)
+    echo "bloqueado: a busca por segredos falhou"
+    falha=1
+    ;;
+esac
+
+if (( falha )); then
+  echo "Commit bloqueado pelo hook pre-commit. Veja AGENTS.md."
+  exit 1
+fi
+
+env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX \
+  uv run --quiet ruff check

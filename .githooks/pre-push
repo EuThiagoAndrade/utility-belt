@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Bloqueia reescrita ou exclusão da main e alteração de tags publicadas, e roda os testes.
+# Rollback se faz com git revert, nunca reescrevendo histórico (AGENTS.md).
+set -euo pipefail
+
+nulo='^0+$'
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ -z "${remote_ref:-}" ]] && continue
+
+  if [[ "$remote_ref" == "refs/heads/main" ]]; then
+    if [[ "$local_sha" =~ $nulo ]]; then
+      echo "bloqueado: exclusão da main"
+      exit 1
+    fi
+    if [[ ! "$remote_sha" =~ $nulo ]] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "bloqueado: este push reescreve a main (não é fast-forward). Faça git fetch e use git revert."
+      exit 1
+    fi
+  fi
+
+  if [[ "$remote_ref" == refs/tags/marco-* || "$remote_ref" == refs/tags/v* ]] && [[ ! "$remote_sha" =~ $nulo ]]; then
+    echo "bloqueado: tag publicada não pode ser alterada ($remote_ref)"
+    exit 1
+  fi
+done
+
+env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX \
+  uv run --quiet pytest -q

@@ -1,20 +1,12 @@
 name: Tarefa de Manutenção (Chore)
-description: Tarefas técnicas, ajustes de governança ou documentação no Utility Belt
+description: Tarefas técnicas, ajustes de governança, CI ou documentação no Utility Belt
 title: "chore: "
 labels: ["chore"]
 body:
   - type: markdown
     attributes:
       value: |
-        Utilize este template para manutenção interna, governança documental ou automação.
-  - type: textarea
-    id: cycle
-    attributes:
-      label: Ciclo e Rastreabilidade
-      description: Ciclo associado ou escopo documental.
-      placeholder: "Ciclo: NNN"
-    validations:
-      required: true
+        Utilize este template para manutenção interna, CI, governança ou documentação.
   - type: textarea
     id: description
     attributes:
