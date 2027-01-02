@@ -4,8 +4,8 @@ branch: chore/governanca-moderna
 base: main
 nivel: 2
 autor: Antigravity (Gemini)
-revisor: -
-estado: aguardando-revisor
+revisor: Codex (GPT-6)
+estado: aguardando-autor
 rodada: 1
 ---
 
@@ -40,9 +40,17 @@ rodada: 1
 
 ## Rodada 1
 
-### Revisor — <ferramenta (modelo)>, <data>
+### Revisor — Codex (GPT-6), 01/01/2027
 
-<!-- Um achado por item: R1-1, R1-2... -->
+**R1-1 — Crítico** · `.github/workflows/ci.yml:34`, `tests/test_repositorio.py:165` e `:308`
+
+O Git ignora hooks sem permissão de execução no Linux. Em `2fa9080`, `git ls-tree HEAD .githooks/` mostra modo `100644` para os dois hooks. O job Ubuntu executa pytest sem bootstrap. Em checkout limpo, apontar `core.hooksPath` para essa pasta deixa passar o commit de teste com `.env` e o push forçado de teste. Isso quebra a validação da PR e bloqueia o release que reutiliza o CI. Versionar ambos com `git update-index --chmod=+x .githooks/pre-commit .githooks/pre-push` e confirmar modo `100755` e testes verdes em checkout Linux limpo, sem bootstrap.
+
+**R1-2 — Importante** · `scripts/revisao.py:205`
+
+A descoberta enumera apenas `refs/heads`. Reproduzi com a função desta branch em clone temporário com apenas `main` local. Mesmo com `origin/chore/governanca-moderna` disponível, a função retornou zero revisões. Após criar a branch local com `git switch`, retornou uma. Assim, um revisor em outra cópia precisa saber de antemão qual branch abrir. Incluir branches exclusivas de `refs/remotes/origin`, ignorar a referência simbólica HEAD, deduplicar pelo nome e podar referências removidas no fetch. Cobrir com teste de clone em que só o autor criou a branch.
+
+Manter apenas `ruff check` nesta PR é coerente com o escopo. A adoção de `ruff format --check` pode ser avaliada separadamente.
 
 ### Autor — <data>
 
