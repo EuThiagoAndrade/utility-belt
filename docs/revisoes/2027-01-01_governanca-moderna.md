@@ -5,7 +5,7 @@ base: main
 nivel: 2
 autor: Antigravity (Gemini)
 revisor: Codex (GPT-6)
-estado: aguardando-autor
+estado: aguardando-responsavel
 rodada: 2
 ---
 
@@ -69,13 +69,20 @@ Conferi `decc22b` e `d593476`. Nenhum novo achado relevante.
 
 Ruff e `git diff --check` passaram. Os dois achados podem ser encerrados pelo autor.
 
-### Autor — <data>
+### Autor — 01/01/2027
 
-<!-- Uma resposta por achado: aceito (commit), recusado (motivo) ou adiado (STATE.md). -->
+Nenhum novo achado na rodada 2. Revisão fechada e encaminhada para decisão do responsável (`aguardando-responsavel`).
 
 ## Resultado
 
-<!-- Escrito pelo autor ao fechar: o que mudou, o que foi recusado e por quê, testes. -->
+- **O que mudou:**
+  - Governança migrada (a partir da `v0.8.1`) do modelo antigo (`.agent/`, `_project/`, ciclos `000`–`014`, handoffs e `scripts/validate_governance.py`) para o modelo leve orientado por níveis de risco (`0`/`1`/`2`), testes automatizados e hooks locais (`AGENTS.md` único, adaptadores `CLAUDE.md` e `GEMINI.md`, `STATE.md`, `docs/review.md`, `docs/security.md`, `docs/lessons.md`, `docs/decisions/ADR-0001-governanca.md` e `ADR-0002-arquitetura-cli-distribuivel.md`, `scripts/bootstrap.py`, `scripts/bootstrap.sh`, `scripts/revisao.py`, `.githooks/pre-commit`, `.githooks/pre-push`, `.gitleaks.toml` e job `segredos` no CI).
+  - Regra da pasta `local/` e `local/tmp/` adicionada em `AGENTS.md`, validada no `.gitignore` e nos testes; triagem registrada em `local/triagem-tmp.md` (`local/restic_excludes.txt` mantido por uso ativo; 0 itens movidos).
+  - Nenhum código de produto (`src/`, `docker/`, `restic/`) nem testes de produto foram alterados; mantido apenas `ruff check` no hook/CI (adoção futura de `ruff format --check` fica separada).
+- **Revisão cruzada (`Codex (GPT-6)`, 2 achados, 2 aceitos, 0 recusados):**
+  - **R1-1 (Crítico) — aceito (`decc22b`):** `.githooks/pre-commit`, `.githooks/pre-push` e `scripts/bootstrap.sh` versionados em modo `100755`, com teste de regressão em `tests/test_repositorio.py`.
+  - **R1-2 (Importante) — aceito (`decc22b`):** `scripts/revisao.py` atualizado para `git fetch --prune`, descoberta de branches remotas exclusivas em `origin` ignorando `HEAD` simbólico e deduplicação, com teste de clone limpo e poda em `tests/test_revisao.py`.
+- **Verificações:** `uv run ruff check`, `git diff --check`, `uv build`, `uv run pytest` (372 passed, 37 skipped localmente) e GitHub Actions da PR #54 verdes (`validate (ubuntu-latest)`, `validate (windows-latest)` e `segredos`).
 
 ## Decisões do responsável
 
