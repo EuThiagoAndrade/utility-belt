@@ -2,10 +2,10 @@
 
 Uso: uv run python -X utf8 scripts/revisao.py
 
-Busca o remoto (git fetch) e procura arquivos docs/revisoes/*.md em todas as branches locais
-(ou na cópia do remoto, quando a local está atrás), escolhe a cópia que vale de
-cada revisão e diz a branch, onde ela está aberta (worktree), a rodada, quem age agora e o
-próximo passo. Protocolo completo em docs/review.md.
+Busca o remoto (git fetch --prune) e procura arquivos docs/revisoes/*.md em todas as branches
+locais e remotas de origin (ou na cópia do remoto, quando a local está atrás), escolhe a cópia
+que vale de cada revisão e diz a branch, onde ela está aberta (worktree), a rodada, quem age
+agora e o próximo passo. Protocolo completo em docs/review.md.
 """
 
 from __future__ import annotations
@@ -143,9 +143,9 @@ def _ok(*args: str, cwd: Path | None = None) -> bool:
 
 
 def buscar_remoto(cwd: Path | None = None) -> str | None:
-    """Traz do remoto o que o outro lado enviou (`git fetch`). Devolve o erro, se houver."""
+    """Traz do remoto o que o outro lado enviou (`git fetch --prune`). Devolve o erro, se houver."""
     resultado = subprocess.run(
-        ["git", "fetch", "--quiet", "origin"],
+        ["git", "fetch", "--quiet", "--prune", "origin"],
         cwd=cwd,
         env=_env_git(cwd),
         capture_output=True,
@@ -200,12 +200,39 @@ def _copia_que_vale(copias: list[dict[str, str]]) -> dict[str, str] | None:
     return copia
 
 
+def _branches_remotas_exclusivas(locais: set[str], cwd: Path | None) -> list[tuple[str, str]]:
+    """Branches presentes só em `refs/remotes/origin`, ignorando referências simbólicas como HEAD."""
+    saida = _git(
+        "for-each-ref",
+        "--format=%(refname)\t%(symref)",
+        "refs/remotes/origin",
+        cwd=cwd,
+    )
+    exclusivas: list[tuple[str, str]] = []
+    prefixo = "refs/remotes/origin/"
+    for linha in saida.splitlines():
+        ref, _, symref = linha.partition("\t")
+        if not ref.startswith(prefixo) or symref:
+            continue
+        nome = ref.removeprefix(prefixo)
+        if not nome or nome == "HEAD" or nome in locais:
+            continue
+        exclusivas.append((nome, ref))
+    return sorted(exclusivas)
+
+
 def revisoes_abertas(cwd: Path | None = None) -> list[dict[str, str]]:
-    """Lista as revisões não encerradas, uma por arquivo, olhando todas as branches locais."""
-    branches = _git("for-each-ref", "--format=%(refname:short)", "refs/heads", cwd=cwd).split()
-    copias: dict[str, list[dict[str, str]]] = {}
-    for branch in sorted(branches):
+    """Lista as revisões não encerradas, uma por arquivo, olhando branches locais e de `origin`."""
+    locais = sorted(_git("for-each-ref", "--format=%(refname:short)", "refs/heads", cwd=cwd).split())
+    alvos: list[tuple[str, str, str | None]] = []
+    for branch in locais:
         ref, aviso_remoto = _ref_para_ler(branch, cwd)
+        alvos.append((branch, ref, aviso_remoto))
+    for branch, ref in _branches_remotas_exclusivas(set(locais), cwd):
+        alvos.append((branch, ref, f"só existe em origin/{branch}: rode `git switch {branch}` antes de agir."))
+
+    copias: dict[str, list[dict[str, str]]] = {}
+    for branch, ref, aviso_remoto in alvos:
         for arquivo in _arquivos(ref, cwd):
             if not arquivo.endswith(".md") or Path(arquivo).name.startswith("_"):
                 continue

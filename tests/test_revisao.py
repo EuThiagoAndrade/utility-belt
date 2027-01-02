@@ -272,3 +272,59 @@ def test_le_a_copia_do_remoto_quando_a_local_esta_atras(repo, tmp_path_factory: 
     [aberta] = revisao.revisoes_abertas(pasta)
     assert aberta["estado"] == "aguardando-autor"
     assert "aviso_remoto" not in aberta
+
+
+def test_encontra_revisao_em_branch_remota_sem_branch_local_e_poda_ao_excluir(
+    repo, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    pasta, git, gravar = repo
+    nome = "2027-01-01_governanca-moderna.md"
+    origem = tmp_path_factory.mktemp("origem")
+    subprocess.run(["git", "init", "-q", "--bare", str(origem)], env=_env_sem_git(), check=True)
+    git("remote", "add", "origin", str(origem))
+    git("push", "-q", "origin", "main")
+
+    # Clone do revisor criado antes da branch do autor: possui apenas `main` local e `origin/HEAD`.
+    clone = tmp_path_factory.mktemp("clone-revisor")
+    subprocess.run(
+        ["git", "clone", "-q", str(origem), str(clone)],
+        env=_env_sem_git(),
+        check=True,
+        capture_output=True,
+    )
+    clone_sem_branch = tmp_path_factory.mktemp("clone-revisor-sem-branch")
+    subprocess.run(
+        ["git", "clone", "-q", str(origem), str(clone_sem_branch)],
+        env=_env_sem_git(),
+        check=True,
+        capture_output=True,
+    )
+
+    # Autor cria a branch de revisão e publica em origin.
+    git("switch", "-q", "-c", "chore/governanca-moderna")
+    gravar(nome, cabecalho(), "abre revisão")
+    git("push", "-q", "origin", "chore/governanca-moderna")
+
+    assert revisao.buscar_remoto(clone) is None
+    [aberta] = revisao.revisoes_abertas(clone)
+    assert aberta["arquivo"] == f"docs/revisoes/{nome}"
+    assert aberta["branch"] == "chore/governanca-moderna"
+    assert aberta["estado"] == "aguardando-revisor"
+    assert "git switch chore/governanca-moderna" in revisao.descrever(aberta, {})
+
+    # Após criar a branch local a partir da remota, não duplica e limpa o aviso de branch remota.
+    subprocess.run(
+        ["git", "-C", str(clone), "switch", "-q", "chore/governanca-moderna"],
+        env=_env_sem_git(),
+        check=True,
+    )
+    [aberta_local] = revisao.revisoes_abertas(clone)
+    assert aberta_local["arquivo"] == f"docs/revisoes/{nome}"
+    assert "aviso_remoto" not in aberta_local
+
+    # Em outro clone só com `main`: primeiro vê a remota; após exclusão em origin, fetch --prune poda.
+    assert revisao.buscar_remoto(clone_sem_branch) is None
+    assert len(revisao.revisoes_abertas(clone_sem_branch)) == 1
+    git("push", "-q", "origin", "--delete", "chore/governanca-moderna")
+    assert revisao.buscar_remoto(clone_sem_branch) is None
+    assert revisao.revisoes_abertas(clone_sem_branch) == []

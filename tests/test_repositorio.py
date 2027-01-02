@@ -73,6 +73,22 @@ def test_scripts_shell_usam_quebra_de_linha_lf(hook: str) -> None:
     assert b"\r\n" not in (RAIZ / hook).read_bytes(), hook
 
 
+@pytest.mark.parametrize("hook", [".githooks/pre-commit", ".githooks/pre-push", "scripts/bootstrap.sh"])
+def test_scripts_shell_sao_versionados_como_executaveis(hook: str) -> None:
+    git = shutil.which("git")
+    if not git or not (RAIZ / ".git").exists():
+        pytest.skip("fora de um repositório git")
+    saida = subprocess.run(
+        [git, "ls-files", "--stage", "--", hook],
+        cwd=RAIZ,
+        env=_env_sem_git(),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert saida.startswith("100755 "), f"{hook} deve ser versionado com modo 100755, obtido: {saida!r}"
+
+
 def test_adrs_tem_status() -> None:
     adrs = sorted((RAIZ / "docs" / "decisions").glob("ADR-*.md"))
     assert adrs

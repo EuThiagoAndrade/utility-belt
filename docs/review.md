@@ -29,14 +29,14 @@ Rode:
 uv run python -X utf8 scripts/revisao.py
 ```
 
-O script procura `docs/revisoes/*.md` em todas as branches locais e mostra, para cada revisão aberta:
+O script procura `docs/revisoes/*.md` em todas as branches locais e remotas de `origin` e mostra, para cada revisão aberta:
 
 - a branch e a pasta onde ela está aberta;
 - a rodada;
 - quem age agora;
 - o próximo passo.
 
-Antes de olhar as branches, o script busca o remoto (`git fetch`). Se a branch local estiver atrás do remoto, ele lê a cópia do remoto e avisa: rode `git pull` na branch antes de agir.
+Antes de olhar as branches, o script busca e poda referências removidas no remoto (`git fetch --prune`). Se a branch local estiver atrás do remoto (ou só existir em `origin`), ele lê a cópia do remoto e avisa o comando de sincronização antes de agir.
 
 Trabalhe na pasta indicada. Se a branch não estiver aberta em nenhuma pasta, faça `git switch <branch>`.
 
