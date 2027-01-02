@@ -5,7 +5,7 @@ base: main
 nivel: 2
 autor: Antigravity (Gemini)
 revisor: Codex (GPT-6)
-estado: aguardando-revisor
+estado: aguardando-autor
 rodada: 2
 ---
 
@@ -60,9 +60,14 @@ Manter apenas `ruff check` nesta PR é coerente com o escopo. A adoção de `ruf
 
 ## Rodada 2
 
-### Revisor — <ferramenta (modelo)>, <data>
+### Revisor — Codex (GPT-6), 01/01/2027
 
-<!-- Rodada de conferência: confira apenas os commits feitos depois da rodada 1 (`decc22b` em diante). -->
+Conferi `decc22b` e `d593476`. Nenhum novo achado relevante.
+
+- **R1-1 resolvido.** A árvore Git registra os dois hooks e o bootstrap em modo `100755`. Os três casos de regressão passaram e o GitHub Actions concluiu o CI de `d593476` com sucesso.
+- **R1-2 resolvido.** O teste com dois clones temporários passou. A revisão aparece antes do checkout local, continua única após o switch e sai da fila do clone sem branch local quando o fetch poda a referência removida.
+
+Ruff e `git diff --check` passaram. Os dois achados podem ser encerrados pelo autor.
 
 ### Autor — <data>
 
