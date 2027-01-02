@@ -1,5 +1,5 @@
-# Claude Code Adapter
+# Adaptador para Claude Code
 
-Este repositório consome as autoridades canônicas em `.agent/` e `_project/` (conforme `_project/decisions/ADR-001_governanca_agnostica_adapters.md`).
+As regras deste projeto estão em `AGENTS.md`, que vale para todas as ferramentas. Este arquivo não acrescenta regras.
 
-@./.agent/ai_behavior.md
+@AGENTS.md

@@ -27,6 +27,7 @@ build/
 # Arquivos de ambiente e segredos locais
 .env
 .env.*
+!.env.example
 *.local
 *.pem
 *.key

@@ -1,25 +1,15 @@
-## Rastreabilidade
+## Resumo
 
-- **Ciclo:** `NNN`
-- **Plano:** `_project/drafts/NNN_assunto/NNN_plan.md` ou `_project/executed/...`
-- **Issue vinculada:** Fixes #N / Closes #N
-- **Task persistente:** `NNN_task_issue-N.md`
+<!-- O que mudou e por quê -->
 
-## Resumo das alterações
+- **Nível de risco (`AGENTS.md`):** `0` / `1` / `2`
+- **Issue vinculada (se houver):** Closes #
+- **Revisão cruzada (obrigatória no nível 2):** `docs/revisoes/AAAA-MM-DD_<assunto>.md`
 
-<!-- Descreva de forma concisa as modificações introduzidas por esta PR -->
+## Checklist
 
-## Checklist de Gates
-
-- [ ] `uv run python scripts/validate_governance.py` passou sem erros
-- [ ] `uv run ruff check` passou sem avisos/erros
-- [ ] `uv run pytest` executou com 100% de sucesso
+- [ ] `uv run ruff check` passou sem erros
+- [ ] `uv run pytest` passou sem erros
 - [ ] `git diff --check` limpo
-- [ ] Staging seletivo contendo estritamente o escopo autorizado
-
-## Handoff
-
-- `handoff_schema_version`: `1`
-- `handoff_id`: `EuThiagoAndrade/utility-belt+NNN+workflow+logical_target+source_revision`
-- `result`: `executed`
-- `next_transition`: Revisão e integração autorizada
+- [ ] `uv build` limpo (quando aplicável)
+- [ ] `STATE.md` atualizado

@@ -7,12 +7,12 @@ body:
     attributes:
       value: |
         Descreva o problema encontrado com evidências e passos para reprodução.
-  - type: textarea
-    id: cycle
+  - type: input
+    id: version
     attributes:
-      label: Ciclo e Rastreabilidade
-      description: Ciclo associado ou identificação da versão do Utility Belt.
-      placeholder: "Versão: X.Y.Z | Ciclo: NNN"
+      label: Versão do Utility Belt
+      description: Saída de `belt --version`.
+      placeholder: "0.8.1"
     validations:
       required: false
   - type: textarea

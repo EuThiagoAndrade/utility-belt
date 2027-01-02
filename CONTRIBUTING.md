@@ -1,97 +1,58 @@
 # Guia de Contribuição — Utility Belt
 
-Obrigado pelo interesse em contribuir com o **Utility Belt**! Este projeto segue padrões rígidos de qualidade, governança desacoplada e simplicidade técnica.
+Obrigado pelo interesse em contribuir com o **Utility Belt**! Este projeto usa uma governança leve, agnóstica de ferramentas e orientada por testes automatizados, descrita em [`AGENTS.md`](AGENTS.md).
 
 ---
 
 ## Primeiros Passos e Ambiente Local
 
-O projeto utiliza o gerenciador [`uv`](https://docs.astral.sh/uv/) para gerenciamento de dependências e ambientes virtuais isolados em Python 3.11+.
-
-### 1. Clonar o repositório
+O projeto usa Python 3.11+ e [`uv`](https://docs.astral.sh/uv/) para gerenciar ambiente e dependências.
 
 ```bash
 git clone https://github.com/EuThiagoAndrade/utility-belt.git
 cd utility-belt
-```
 
-### 2. Sincronizar dependências
+# Sincroniza dependências e ativa os hooks locais (.githooks/)
+uv run python -X utf8 scripts/bootstrap.py
 
-```bash
-uv sync
-```
-
-### 3. Executar a CLI em desenvolvimento
-
-```bash
+# Executa a CLI em desenvolvimento
 uv run belt --help
 ```
 
 ---
 
-## Comandos de Qualidade e Gates Mínimos
+## Verificações Mínimas
 
-Antes de abrir uma Pull Request ou submeter commits, todos os 5 gates locais obrigatórios devem ser executados e passar com 100% de sucesso:
+Antes de abrir uma Pull Request ou integrar mudanças:
 
 ```bash
-# 1. Auditoria formal de governança
-uv run python scripts/validate_governance.py
-
-# 2. Linter e padronização de código
 uv run ruff check
-
-# 3. Suíte de testes unitários e de integração
 uv run pytest
-
-# 4. Checagem de quebras de linha e integridade git
 git diff --check
-
-# 5. Validação de empacotamento
 uv build
 ```
 
----
-
-## Padrão de Branches e Commits
-
-O repositório consome a governança canônica descrita em `_project/README.md`.
-
-### Nomenclatura de Branches
-
-Toda branch de desenvolvimento deve estar estritamente vinculada a uma Issue do GitHub:
-
-- `feature/issue-N`: para novas funcionalidades ou melhorias planejadas
-- `fix/issue-N`: para correções de defeitos (bugfixes)
-- `chore/issue-N`: para tarefas de manutenção interna, documentação de issue ou infraestrutura
-- `chore/cycle-NNN-plan`: para publicação documental do plano aprovado de um ciclo
-- `chore/cycle-NNN-closure`: para encerramento documental de um ciclo concluído
-
-### Convenção de Commits
-
-Os commits devem ser atômicos e seguir o formato convencional consumido pelo release automático:
-
-- `feat(issue-N): <descrição>` (dispara incremento MINOR na release: `0.1.0` → `0.2.0`)
-- `fix(issue-N): <descrição>` (dispara incremento PATCH na release: `0.2.0` → `0.2.1`)
-- `chore(issue-N): <descrição>` (não incrementa versão)
-- `docs(cycle-NNN): <descrição>` (tarefas documentais de ciclo)
+Os hooks locais em `.githooks/` também bloqueiam `.env*`, arquivos grandes, segredos (inclusive UTF-16 no Windows) e reescrita da `main` ou de tags publicadas.
 
 ---
 
-## Fluxo de Trabalho (Issues e Pull Requests)
+## Fluxo, Branches e Commits
 
-1. **Issues**: Toda alteração material deve ter uma Issue registrada no GitHub, criada a partir de um dos templates em `.github/ISSUE_TEMPLATE/` (`feature_request.yml`, `bug_report.yml` ou `chore.yml`).
-2. **Pull Requests**:
-   - Abra PRs contra a branch `main`.
-   - Preencha todas as seções obrigatórias do template (`.github/PULL_REQUEST_TEMPLATE/pull_request_template.md`), incluindo rastreabilidade da issue vinculada (`Closes #N`), resumo das alterações, checklist de gates e bloco de handoff canônico.
-   - Aguarde a conclusão dos checks remotos do GitHub Actions (`ubuntu-latest` e `windows-latest`).
-   - Merges na branch `main` são realizados após aprovação formal do responsável.
+As regras completas de níveis de risco (0, 1 e 2), rollback e revisão cruzada estão em [`AGENTS.md`](AGENTS.md) e [`docs/review.md`](docs/review.md).
+
+- **Branches:** `feat/<assunto>`, `fix/<assunto>`, `chore/<assunto>` ou `docs/<assunto>`.
+- **Commits convencionais** (consumidos pelo release automático em `.github/workflows/release.yml` + `scripts/release.py`):
+  - `feat(escopo): resumo` → incrementa versão MINOR (`0.8.x` → `0.9.0`)
+  - `fix(escopo): resumo` → incrementa versão PATCH (`0.8.1` → `0.8.2`)
+  - `docs(...)`, `test(...)`, `refactor(...)`, `chore(...)`, `sec(...)` → não alteram versão
+- **Pull Requests:** abra contra `main`, aguarde os checks do GitHub Actions (`validate` em Ubuntu/Windows e `segredos` com `gitleaks`). PRs de nível 2 ou de contribuidores externos exigem revisão antes do merge.
 
 ---
 
-## Governança do Projeto
+## Referências
 
-Para entender o processo de tomadas de decisão, ciclos de vida de planejamento e políticas de automação:
-
-- [Governança do Projeto](_project/README.md)
-- [Registro Canônico de Ciclos](_project/cycles.md)
-- [Diretrizes de Comportamento para Agentes](.agent/ai_behavior.md)
+- [Regras de governança (`AGENTS.md`)](AGENTS.md)
+- [Estado atual (`STATE.md`)](STATE.md)
+- [Protocolo de revisão cruzada (`docs/review.md`)](docs/review.md)
+- [Segurança técnica (`docs/security.md`)](docs/security.md) e [Política de reporte (`SECURITY.md`)](SECURITY.md)
+- [Decisões de arquitetura (`docs/decisions/`)](docs/decisions/)

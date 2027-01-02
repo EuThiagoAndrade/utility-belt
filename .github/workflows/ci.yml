@@ -30,8 +30,52 @@ jobs:
       # Habilita os testes que conferem as exclusões com o Restic real.
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y restic
-      - run: uv run --group dev python scripts/validate_governance.py
       - run: uv run --group dev ruff check
       - run: uv run --group dev pytest
       - run: git diff --check
       - run: uv build
+
+  segredos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          fetch-depth: 0
+      # O gitleaks ignora o que o Git trata como binário, como texto em UTF-16. Com este `textconv`,
+      # o Git lhe entrega o conteúdo sem os bytes nulos, como no `pre-commit`. Fica em
+      # `info/attributes`, que prevalece sobre qualquer `.gitattributes`.
+      - name: git mostra texto em UTF-16 ao gitleaks
+        run: |
+          printf '%s\n' '* diff=semnulo' '*.pdf -diff' '*.png -diff' '*.jpg -diff' '*.gif -diff' '*.ico -diff' '*.zip -diff' \
+            > "$(git rev-parse --git-path info/attributes)"
+          git config --global diff.semnulo.textconv "LC_ALL=C sed 's/\x00//g' --"
+      - name: gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+      # Prova que a regra do Proton Pass em `.gitleaks.toml` está ativa, no mesmo modo da varredura
+      # acima, em UTF-8 e nas codificações do Windows. O token é fictício e montado em partes, para
+      # não ser detectado neste arquivo.
+      - name: gitleaks detecta token do Proton Pass, também em UTF-16
+        run: |
+          amostra="$RUNNER_TEMP/amostra"
+          achados="$RUNNER_TEMP/achados.json"
+          git init -q "$amostra"
+          cp "$(git rev-parse --git-path info/attributes)" "$amostra/.git/info/attributes"
+          echo '* -diff' > "$amostra/.gitattributes"
+          token() { printf '%s%s::%s\r\n' pst _a8Kd93LmQz71XvBn04TyRw65 Zx81PqLm37VbNc92KdJf46Hs; }
+          token > "$amostra/utf8.txt"
+          { printf '\xff\xfe'; token | iconv -t UTF-16LE; } > "$amostra/le-com-bom.txt"
+          { printf '\xfe\xff'; token | iconv -t UTF-16BE; } > "$amostra/be-com-bom.txt"
+          token | iconv -t UTF-16LE > "$amostra/le-sem-bom.txt"
+          token | iconv -t UTF-16BE > "$amostra/be-sem-bom.txt"
+          { seq 3000; token | iconv -t UTF-16LE; } > "$amostra/misto.txt"
+          git -C "$amostra" add .
+          git -C "$amostra" -c user.name=teste -c user.email=teste@example.com commit -q -m amostra
+          codigo=0
+          ./gitleaks git --config .gitleaks.toml --redact --exit-code 42 \
+            --report-format json --report-path "$achados" "$amostra" || codigo=$?
+          test "$codigo" -eq 42
+          jq -e '[.[] | select(.RuleID == "proton-pass-token") | .File] | unique
+            == ["be-com-bom.txt", "be-sem-bom.txt", "le-com-bom.txt", "le-sem-bom.txt", "misto.txt", "utf8.txt"]' "$achados"

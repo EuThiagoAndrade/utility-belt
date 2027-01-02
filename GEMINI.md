@@ -1,5 +1,5 @@
-# Gemini CLI / Antigravity Adapter
+# Adaptador para Gemini e Antigravity
 
-Este repositório consome as autoridades canônicas em `.agent/` e `_project/` (conforme `_project/decisions/ADR-001_governanca_agnostica_adapters.md`).
+As regras deste projeto estão em `AGENTS.md`, que vale para todas as ferramentas. Leia esse arquivo inteiro antes de planejar, editar ou executar qualquer ação. Este arquivo não acrescenta regras.
 
-@./.agent/ai_behavior.md
+@AGENTS.md

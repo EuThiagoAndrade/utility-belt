@@ -396,8 +396,8 @@ Para clonar e executar o projeto localmente em modo de desenvolvimento:
 git clone https://github.com/EuThiagoAndrade/utility-belt.git
 cd utility-belt
 
-# Sincronizar dependências no ambiente virtual
-uv sync
+# Sincronizar dependências e ativar os hooks locais (.githooks/)
+uv run python -X utf8 scripts/bootstrap.py
 
 # Executar a CLI em desenvolvimento
 uv run belt --help
@@ -408,28 +408,25 @@ uv run belt --help
 Antes de submeter alterações, execute a suíte de testes e validações:
 
 ```bash
-# Executar a suíte de testes unitários (pytest)
-uv run pytest
-
 # Verificação de estilo e linting (ruff)
 uv run ruff check
 
-# Validador canônico de governança do projeto
-uv run python scripts/validate_governance.py
+# Executar a suíte de testes (inclui testes de governança, hooks e revisão)
+uv run pytest
 
-# Checagem de quebras de linha e formatação git
+# Checagem de quebras de linha e build do pacote
 git diff --check
+uv build
 ```
 
 ### Governança e Contribuição
 
-Este projeto adota um modelo de governança desacoplado e agnóstico de ferramentas proprietárias. Para compreender o ciclo de vida de desenvolvimento, padrões de branches, decomposição de issues, tasks persistentes e tomadas de decisão:
+Este projeto adota uma governança leve, agnóstica de ferramentas e orientada por níveis de risco, testes automatizados e hooks locais:
 
+- Consulte as regras canônicas em [**`AGENTS.md`**](AGENTS.md) e o estado atual em [**`STATE.md`**](STATE.md).
 - Consulte o guia de contribuição em [**`CONTRIBUTING.md`**](CONTRIBUTING.md).
-- Consulte a política de segurança em [**`SECURITY.md`**](SECURITY.md).
-- Consulte a governança do repositório em [**`_project/README.md`**](_project/README.md).
-- Consulte o registro de ciclos em [**`_project/cycles.md`**](_project/cycles.md).
-- Consulte o comportamento canônico de agentes em [**`.agent/ai_behavior.md`**](.agent/ai_behavior.md).
+- Consulte o protocolo de revisão cruzada em [**`docs/review.md`**](docs/review.md) e as decisões arquiteturais em [**`docs/decisions/`**](docs/decisions/).
+- Consulte a segurança técnica em [**`docs/security.md`**](docs/security.md) e a política pública de reporte em [**`SECURITY.md`**](SECURITY.md).
 
 ---
 

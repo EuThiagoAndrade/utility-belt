@@ -1,0 +1,10 @@
+# Regras padrão do gitleaks, mais o token do Proton Pass, que elas não detectam.
+# A expressão é a mesma de `.githooks/pre-commit`; `tests/test_repositorio.py` confere.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "proton-pass-token"
+description = "Token de acesso do Proton Pass (pst_...)"
+regex = '''pst_[A-Za-z0-9_-]{16,}::[A-Za-z0-9_=+/-]{16,}'''
+keywords = ["pst_"]

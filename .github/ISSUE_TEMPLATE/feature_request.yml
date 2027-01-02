@@ -1,20 +1,12 @@
 name: Feature Request
-description: Propor uma nova funcionalidade ou melhoria planejada para o Utility Belt
+description: Propor uma nova funcionalidade ou melhoria para o Utility Belt
 title: "feat: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Obrigado por propor uma funcionalidade para o `utility-belt`. Preencha os campos abaixo com as informações do plano aprovado.
-  - type: textarea
-    id: cycle
-    attributes:
-      label: Ciclo e Rastreabilidade
-      description: Ciclo de governança e plano associado.
-      placeholder: "Ciclo: NNN | Plano: _project/drafts/NNN_assunto/NNN_plan.md"
-    validations:
-      required: true
+        Obrigado por propor uma melhoria para o `utility-belt`.
   - type: textarea
     id: description
     attributes:
@@ -26,7 +18,7 @@ body:
     id: acceptance_criteria
     attributes:
       label: Critérios de Aceite
-      description: Lista verificável de requisitos para conclusão.
+      description: Lista verificável de comportamentos e testes esperados.
       placeholder: "- [ ] Critério 1\n- [ ] Critério 2"
     validations:
       required: true
