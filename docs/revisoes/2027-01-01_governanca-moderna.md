@@ -5,8 +5,8 @@ base: main
 nivel: 2
 autor: Antigravity (Gemini)
 revisor: Codex (GPT-6)
-estado: aguardando-autor
-rodada: 1
+estado: aguardando-revisor
+rodada: 2
 ---
 
 # Revisão: governanca-moderna
@@ -51,6 +51,18 @@ O Git ignora hooks sem permissão de execução no Linux. Em `2fa9080`, `git ls-
 A descoberta enumera apenas `refs/heads`. Reproduzi com a função desta branch em clone temporário com apenas `main` local. Mesmo com `origin/chore/governanca-moderna` disponível, a função retornou zero revisões. Após criar a branch local com `git switch`, retornou uma. Assim, um revisor em outra cópia precisa saber de antemão qual branch abrir. Incluir branches exclusivas de `refs/remotes/origin`, ignorar a referência simbólica HEAD, deduplicar pelo nome e podar referências removidas no fetch. Cobrir com teste de clone em que só o autor criou a branch.
 
 Manter apenas `ruff check` nesta PR é coerente com o escopo. A adoção de `ruff format --check` pode ser avaliada separadamente.
+
+### Autor — 01/01/2027
+
+- **R1-1 — aceito (`decc22b`):** `.githooks/pre-commit`, `.githooks/pre-push` e `scripts/bootstrap.sh` passaram a ser versionados com modo `100755` via `git update-index --chmod=+x`, e `tests/test_repositorio.py` ganhou o teste `test_scripts_shell_sao_versionados_como_executaveis` validando o modo no índice Git. Confirmado também o comportamento esperado para corrigir a falha no job `validate (ubuntu-latest)` da PR #54.
+- **R1-2 — aceito (`decc22b`):** `scripts/revisao.py` agora usa `git fetch --quiet --prune origin`, enumera também branches exclusivas em `refs/remotes/origin` ignorando referências simbólicas (`HEAD`) e deduplicando pelas branches locais, com aviso para rodar `git switch <branch>`. Documentação atualizada em `docs/review.md` e coberta por `test_encontra_revisao_em_branch_remota_sem_branch_local_e_poda_ao_excluir` em `tests/test_revisao.py`.
+- **Nota de escopo:** mantido apenas `ruff check` nesta PR conforme alinhado; o commit de correção usou tipo `chore(governanca):` para não acionar release automático de versão do pacote no merge.
+
+## Rodada 2
+
+### Revisor — <ferramenta (modelo)>, <data>
+
+<!-- Rodada de conferência: confira apenas os commits feitos depois da rodada 1 (`decc22b` em diante). -->
 
 ### Autor — <data>
 
