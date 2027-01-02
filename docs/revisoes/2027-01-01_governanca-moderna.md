@@ -5,7 +5,7 @@ base: main
 nivel: 2
 autor: Antigravity (Gemini)
 revisor: Codex (GPT-6)
-estado: aguardando-responsavel
+estado: aprovado
 rodada: 2
 ---
 
@@ -86,4 +86,4 @@ Nenhum novo achado na rodada 2. Revisão fechada e encaminhada para decisão do 
 
 ## Decisões do responsável
 
-<!-- Registradas pelo autor, com data e as palavras do responsável: ajustes pedidos, impasses decididos, aprovação. -->
+- **01/01/2027:** "Ok, está aprovado o merge da PR 54." — revisão encerrada e aprovada para merge na `main`.
